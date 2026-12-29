@@ -27,6 +27,7 @@ class FlowchartGenerator {
                     rankSpacing: 58
                 },
                 fontFamily: 'arial',
+                themeCSS: '.edgeLabel text { paint-order: stroke; stroke: #f7f9fc; stroke-width: 4px; stroke-linejoin: round; }',
                 themeVariables: {
                     primaryColor: '#2f73d4',
                     primaryTextColor: '#ffffff',
@@ -62,13 +63,8 @@ class FlowchartGenerator {
         try {
             this.loopBackEdges = [];
             
-            const lines = pythonCode.split('\n').map(line => {
-                const {code, restore} = window.Converter.scan(line);
-                return restore(code.trimEnd());
-            }).filter(line => line.trim() && line.trim() !== 'import random');
-            
-            if (lines.length === 0) {
-                console.log('No valid lines for flowchart');
+            const result = this.parseCodeStructure(pythonCode.split('\n'));
+            if (!result.firstNode) {
                 this.clearFlowchart();
                 return;
             }
@@ -77,18 +73,12 @@ class FlowchartGenerator {
             
             mermaidCode += '    Start([開始]):::terminal\n';
             
-            const result = this.parseCodeStructure(lines, 0);
             mermaidCode += result.mermaidCode;
             
             mermaidCode += '    End([終了]):::terminal\n';
             
-            // Connect start to first node
-            if (result.firstNode) {
-                mermaidCode += `    Start --> ${result.firstNode}\n`;
-            } else {
-                mermaidCode += '    Start --> End\n';
-            }
-            
+            mermaidCode += '    Start --> ' + result.firstNode + '\n';
+
             // Connect last nodes to end
             if (result.lastNodes && result.lastNodes.length > 0) {
                 mermaidCode += this.connectNodes(result.lastNodes, 'End');
@@ -108,23 +98,33 @@ class FlowchartGenerator {
     /**
      * Parse code structure and generate proper branching flowchart
      */
-    parseCodeStructure(lines, startIndex = 0, nodeCounter = { value: 0 }) {
+    parseCodeStructure(sourceLines) {
+        // Validate on the original line numbers, before skipping comments or slicing blocks.
+        const converter = new window.Converter();
+        const lines = sourceLines.map((raw, i) => converter.atLine(i + 1, () => {
+            const {code, restore} = window.Converter.scan(raw);
+            const text = code.trim();
+            const range = converter.parseRange(text);
+            return {
+                line: restore(text),
+                indentLevel: this.getIndentLevel(raw),
+                rangeLoop: range && this.rangeLabels(range, restore)
+            };
+        })).filter(row => row.line && row.line !== 'import random');
+        return this.parseBlock(lines, {value: 0});
+    }
+
+    parseBlock(lines, nodeCounter) {
         let mermaidCode = '';
-        let i = startIndex;
+        let i = 0;
         let firstNode = null;
         let currentLastNodes = []; // Track current ending nodes
         let breakNodes = [];
         let continueNodes = [];
         
         while (i < lines.length) {
-            const line = lines[i].trim();
-            const indentLevel = this.getIndentLevel(lines[i]);
+            const {line, indentLevel, rangeLoop} = lines[i];
             
-            if (line === '') {
-                i++;
-                continue;
-            }
-
             if (line === 'break' || line === 'continue') {
                 // A jump may be the only statement of a branch. Give it its own inbound edge.
                 const jump = 'N' + (++nodeCounter.value);
@@ -159,8 +159,7 @@ class FlowchartGenerator {
             if (!firstNode) firstNode = currentNode;
 
             // Convert Python code to Common Test style for display
-            let nodeText = this.getFlowchartNodeText(line);
-            nodeText = this.escapeForMermaid(nodeText);
+            const nodeText = rangeLoop ? null : this.escapeForMermaid(this.getFlowchartNodeText(line));
 
             if (line.startsWith('if ')) {
                 const ifResult = this.parseIfChain(lines, i, indentLevel, nodeCounter, currentNode, nodeText, currentLastNodes);
@@ -170,14 +169,13 @@ class FlowchartGenerator {
                 continueNodes.push(...(ifResult.continueNodes || []));
                 i = ifResult.endIndex - 1;
 
-            } else if (line.startsWith('for ') || line.startsWith('while ')) {
+            } else if (rangeLoop || line.startsWith('for ') || line.startsWith('while ')) {
                 // Handle loops
                 // Find loop body
                 const loopBlockEnd = this.findBlockEnd(lines, i + 1, indentLevel);
                 const loopLines = lines.slice(i + 1, loopBlockEnd);
                 let loopBreakNodes = [];
 
-                const rangeLoop = this.parseRangeLoopStatement(line);
                 if (rangeLoop) {
                     const setupNode = currentNode;
                     nodeCounter.value++;
@@ -196,11 +194,11 @@ class FlowchartGenerator {
 
                     let repeatNodes = [];
                     if (loopLines.length > 0) {
-                        const loopResult = this.parseCodeStructure(loopLines, 0, nodeCounter);
+                        const loopResult = this.parseBlock(loopLines, nodeCounter);
                         mermaidCode += loopResult.mermaidCode;
                         loopBreakNodes = loopResult.breakNodes || [];
                         if (loopResult.firstNode) {
-                            mermaidCode += `    ${conditionNode} -->|YES| ${loopResult.firstNode}\n`;
+                            mermaidCode += `    ${conditionNode} -->|YES（${rangeLoop.variable} に代入）| ${loopResult.firstNode}\n`;
                             repeatNodes = this.uniqueNodes([
                                 ...this.getLastNodes(loopResult),
                                 ...(loopResult.continueNodes || [])
@@ -228,7 +226,7 @@ class FlowchartGenerator {
                     }
 
                     if (loopLines.length > 0) {
-                        const loopResult = this.parseCodeStructure(loopLines, 0, nodeCounter);
+                        const loopResult = this.parseBlock(loopLines, nodeCounter);
                         mermaidCode += loopResult.mermaidCode;
                         loopBreakNodes = loopResult.breakNodes || [];
                         if (loopResult.firstNode) {
@@ -310,7 +308,7 @@ class FlowchartGenerator {
 
                 const rawText = isFirstBranch
                     ? firstNodeText
-                    : this.escapeForMermaid(this.getFlowchartNodeText(lines[branch.index].trim()));
+                    : this.escapeForMermaid(this.getFlowchartNodeText(lines[branch.index].line));
                 mermaidCode += `    ${currentConditionNode}{"${this.wrapDecisionLabel(rawText)}"}:::decision\n`;
 
                 if (isFirstBranch) {
@@ -375,8 +373,7 @@ class FlowchartGenerator {
         let index = startIndex;
 
         while (index < lines.length) {
-            const line = lines[index].trim();
-            const currentIndent = this.getIndentLevel(lines[index]);
+            const {line, indentLevel: currentIndent} = lines[index];
             const isFirst = index === startIndex;
             const isElif = line.startsWith('elif ');
             const isElse = line === 'else:';
@@ -411,10 +408,7 @@ class FlowchartGenerator {
      */
     findNextIfBranch(lines, startIndex, indentLevel) {
         for (let i = startIndex; i < lines.length; i++) {
-            const line = lines[i].trim();
-            if (line === '') continue;
-
-            const currentIndent = this.getIndentLevel(lines[i]);
+            const {line, indentLevel: currentIndent} = lines[i];
             if (currentIndent < indentLevel) {
                 return null;
             }
@@ -444,7 +438,7 @@ class FlowchartGenerator {
             };
         }
 
-        const result = this.parseCodeStructure(branchLines, 0, nodeCounter);
+        const result = this.parseBlock(branchLines, nodeCounter);
         return {
             mermaidCode: result.mermaidCode,
             firstNode: result.firstNode,
@@ -580,11 +574,6 @@ class FlowchartGenerator {
             return this.normalizeFlowchartLabel(whileMatch[1]);
         }
 
-        const forRangeMatch = pythonCode.match(/^for\s+(\w+)\s+in\s+range\s*\((.*)\)\s*:/);
-        if (forRangeMatch) {
-            return this.normalizeFlowchartLabel(this.formatRangeLoopLabel(forRangeMatch[1], forRangeMatch[2]));
-        }
-
         const forMatch = pythonCode.match(/^for\s+(\w+)\s+in\s+(.+)\s*:/);
         if (forMatch) {
             return this.normalizeFlowchartLabel(`${forMatch[1]} を ${forMatch[2]} から順に取り出す`);
@@ -593,138 +582,16 @@ class FlowchartGenerator {
         return this.normalizeFlowchartLabel(pythonCode.replace(/:\s*$/, ''));
     }
 
-    parseRangeLoopStatement(pythonCode) {
-        const match = pythonCode.match(/^for\s+([A-Za-z_]\w*)\s+in\s+range\s*\((.*)\)\s*:/);
-        if (!match) return null;
-
-        const variable = match[1];
-        const args = this.splitArguments(match[2]);
-        if (args.length === 0) return null;
-
-        const start = args.length === 1 ? '0' : args[0];
-        const stop = args.length === 1 ? args[0] : args[1];
-        const step = args.length >= 3 ? args[2] : '1';
-        const isNegativeStep = this.isNegativeRangeStep(step);
-        const inclusiveEnd = this.getInclusiveRangeEnd(stop, isNegativeStep ? 1 : -1);
-        const comparator = isNegativeStep ? '≥' : '≤';
-
+    rangeLabels({variable, start, limit, step}, restore) {
+        // Only the YES edge assigns to the loop variable. A failed test leaves it untouched.
+        const increase = step > 0n;
+        const candidate = variable + ' の候補';
         return {
-            setupLabel: `${variable} = ${start}`,
-            conditionLabel: `${variable} ${comparator} ${inclusiveEnd}`,
-            updateLabel: this.formatRangeUpdateLabel(variable, step)
+            variable,
+            setupLabel: candidate + ' = ' + restore(start),
+            conditionLabel: candidate + (increase ? ' ≤ ' : ' ≥ ') + restore(limit),
+            updateLabel: candidate + 'を ' + (increase ? step + ' 増やす' : -step + ' 減らす')
         };
-    }
-
-    splitArguments(argumentText) {
-        const args = [];
-        let current = '';
-        let depth = 0;
-        let quote = null;
-
-        for (const char of argumentText) {
-            if (quote) {
-                current += char;
-                if (char === quote) quote = null;
-                continue;
-            }
-
-            if (char === '"' || char === "'") {
-                quote = char;
-                current += char;
-                continue;
-            }
-
-            if (char === '(' || char === '[' || char === '{') {
-                depth += 1;
-                current += char;
-                continue;
-            }
-
-            if (char === ')' || char === ']' || char === '}') {
-                depth = Math.max(0, depth - 1);
-                current += char;
-                continue;
-            }
-
-            if (char === ',' && depth === 0) {
-                if (current.trim()) args.push(current.trim());
-                current = '';
-                continue;
-            }
-
-            current += char;
-        }
-
-        if (current.trim()) args.push(current.trim());
-        return args;
-    }
-
-    isNegativeRangeStep(step) {
-        const numericStep = Number(step);
-        if (Number.isFinite(numericStep)) {
-            return numericStep < 0;
-        }
-        return step.trim().startsWith('-');
-    }
-
-    formatRangeUpdateLabel(variable, step) {
-        const trimmedStep = step.trim();
-        const numericStep = Number(trimmedStep);
-
-        if (Number.isFinite(numericStep)) {
-            if (numericStep === 1) return `${variable} = ${variable} + 1`;
-            if (numericStep === -1) return `${variable} = ${variable} - 1`;
-            if (numericStep > 0) return `${variable} = ${variable} + ${numericStep}`;
-            return `${variable} = ${variable} - ${Math.abs(numericStep)}`;
-        }
-
-        if (trimmedStep.startsWith('-')) {
-            const stepWithoutSign = trimmedStep.slice(1).trim();
-            return `${variable} = ${variable} - ${stepWithoutSign}`;
-        }
-
-        return `${variable} = ${variable} + ${trimmedStep}`;
-    }
-
-    formatRangeLoopLabel(variable, rangeArguments) {
-        const args = this.splitArguments(rangeArguments);
-
-        if (args.length === 1) {
-            const end = this.getInclusiveRangeEnd(args[0], -1);
-            return `${variable} を 0 から ${end} まで 1 ずつ増やしながら繰り返す`;
-        }
-
-        if (args.length === 2) {
-            const end = this.getInclusiveRangeEnd(args[1], -1);
-            return `${variable} を ${args[0]} から ${end} まで 1 ずつ増やしながら繰り返す`;
-        }
-
-        if (args.length >= 3) {
-            const step = args[2];
-            const endOffset = step.trim().startsWith('-') ? 1 : -1;
-            const end = this.getInclusiveRangeEnd(args[1], endOffset);
-            const direction = step.trim().startsWith('-') ? '減らしながら' : '増やしながら';
-            return `${variable} を ${args[0]} から ${end} まで ${step} ずつ${direction}繰り返す`;
-        }
-
-        return `${variable} を range(${rangeArguments}) で繰り返す`;
-    }
-
-    getInclusiveRangeEnd(value, offset) {
-        const numericValue = Number(value);
-        if (Number.isInteger(numericValue)) {
-            return String(numericValue + offset);
-        }
-
-        const compactValue = value.replace(/\s+/g, '');
-        if (offset === -1 && compactValue.endsWith('+1')) {
-            return compactValue.slice(0, -2);
-        }
-        if (offset === 1 && compactValue.endsWith('-1')) {
-            return compactValue.slice(0, -2);
-        }
-
-        return offset > 0 ? `${value} + 1` : `${value} - 1`;
     }
 
     normalizeFlowchartLabel(label) {
@@ -768,11 +635,7 @@ class FlowchartGenerator {
      */
     findBlockEnd(lines, startIndex, parentIndentLevel) {
         for (let i = startIndex; i < lines.length; i++) {
-            const line = lines[i].trim();
-            if (line === '') continue;
-            
-            const indentLevel = this.getIndentLevel(lines[i]);
-            if (indentLevel <= parentIndentLevel) {
+            if (lines[i].indentLevel <= parentIndentLevel) {
                 return i;
             }
         }
@@ -786,8 +649,7 @@ class FlowchartGenerator {
         const blockEnd = this.findBlockEnd(lines, ifIndex + 1, ifIndentLevel);
         
         if (blockEnd < lines.length) {
-            const nextLine = lines[blockEnd].trim();
-            const nextIndentLevel = this.getIndentLevel(lines[blockEnd]);
+            const {line: nextLine, indentLevel: nextIndentLevel} = lines[blockEnd];
             
             if (nextLine.startsWith('else:') && nextIndentLevel === ifIndentLevel) {
                 return blockEnd;
@@ -1013,6 +875,7 @@ class FlowchartGenerator {
         this.ensureLoopArrowMarker(svg);
         const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         group.setAttribute('class', 'flowchart-loop-back-edges');
+        const contentBox = this.getSvgContentBounds(svg);
 
         this.loopBackEdges.forEach((edge, index) => {
             const fromElement = this.getSvgNodeElement(svg, edge.from);
@@ -1023,7 +886,6 @@ class FlowchartGenerator {
             const toBox = this.getSvgNodeBounds(svg, toElement);
             if (!fromBox || !toBox) return;
             const gap = 44 + (index * 18);
-            const contentBox = this.getSvgContentBounds(svg);
             const startX = fromBox.x + (fromBox.width / 2);
             const startY = fromBox.y + fromBox.height;
             const endX = toBox.x;
@@ -1081,8 +943,12 @@ class FlowchartGenerator {
         if (!svg || !element || typeof element.getBBox !== 'function') return null;
 
         const box = element.getBBox();
-        const matrix = element.getCTM();
-        if (!matrix) return box;
+        // Paths are siblings of the nodes. Remove the viewport translation and scale,
+        // including viewBox changes made for an earlier (inner) loop.
+        const nodeMatrix = element.getCTM();
+        const parentMatrix = element.parentNode.getCTM();
+        if (!nodeMatrix || !parentMatrix) return box;
+        const matrix = parentMatrix.inverse().multiply(nodeMatrix);
 
         const corners = [
             this.transformSvgPoint(svg, matrix, box.x, box.y),

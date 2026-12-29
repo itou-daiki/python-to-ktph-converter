@@ -69,11 +69,11 @@
       "folder": "reverse-loop",
       "pythonFile": "python.md",
       "commonTestFile": "common-test.md",
-      "description": "10から2まで2ずつ減らし、rangeの終了値と負の刻みを確認",
+      "description": "負の刻み幅で値が減っていく様子を確認",
       "category": "3. 繰り返し",
       "difficulty": "基礎",
       "learningPoints": ["range", "負の刻み", "終了値"],
-      "checkpoint": "range(10, 0, -2)で0が表示されない理由を説明できるか"
+      "checkpoint": "最後に表示される値と繰り返す回数は？"
     },
     {
       "id": "multiplication-table",

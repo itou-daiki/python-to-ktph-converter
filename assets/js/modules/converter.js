@@ -311,20 +311,46 @@ class Converter {
         return result;
     }
 
-    rangeLoop(variable, argumentsText, row) {
-        const args = this.split(argumentsText);
+    checkRangeBound(value) {
+        // An extra comma in a common-test bound would become another range argument.
+        const literal = value.replace(/^[+-]\s*/, '');
+        const leadingZero = /^0\d*[1-9]\d*$/.test(literal);
+        const float = /^(?:\d+\.\d*|\.\d+)(?:e[+-]?\d+)?$|^\d+e[+-]?\d+$/i.test(literal);
+        const string = /^\uE000\d+\uE001$/.test(literal);
+        if (leadingZero || float || string || this.split(value).length !== 1) {
+            throw new Error('始点と終点にはそれぞれ整数を1つ指定してください。');
+        }
+    }
+
+    // Input is one comment-free statement with strings masked by scan().
+    parseRange(code) {
+        const match = code.match(/^for\s+(\w+)\s+in\s+range\s*\((.*)\)\s*:$/);
+        if (!match) return null;
+        const args = this.split(match[2]);
         if (args.at(-1) === '') args.pop();
         if (!args.length || args.length > 3 || args.includes('')) throw new Error('range の引数を1〜3個にしてください。');
         const [start, stop, stride = '1'] = args.length === 1 ? ['0', args[0]] : args;
-        if (!/^[+-]?\d+$/.test(stride) || BigInt(stride) === 0n) {
+        if (!/^[+-]?[1-9]\d*$/.test(stride)) {
             throw new Error('刻み幅には 0 以外の整数を直接書いてください。');
         }
+        this.checkRangeBound(start);
+        this.checkRangeBound(stop);
         const step = BigInt(stride);
-        const increasing = step > 0n;
-        const first = this.examExpression(start, row);
-        const last = this.shiftBound(this.examExpression(stop, row), increasing ? -1n : 1n);
-        const change = increasing ? '増やし' : '減らし';
-        return variable + ' を ' + first + ' から ' + last + ' まで ' + (increasing ? step : -step) + ' ずつ' + change + 'ながら繰り返す:';
+        const limit = this.shiftBound(stop, step > 0n ? -1n : 1n);
+        return {variable: match[1], start, stop, step, limit};
+    }
+
+    // Count values supplied by range, independently of exits such as break or return.
+    rangeValues({start, stop, step}) {
+        if (![start, stop].every(value => /^[+-]?\d+$/.test(value))) return null;
+        const first = BigInt(start);
+        const distance = step > 0n ? BigInt(stop) - first : first - BigInt(stop);
+        if (distance <= 0n) return {count: 0n, last: null, preview: []};
+        const count = (distance - 1n) / (step > 0n ? step : -step) + 1n;
+        const last = first + (count - 1n) * step;
+        const preview = count > 5n ? [first, first + step, '…', last]
+            : Array.from({length: Number(count)}, (_, i) => first + BigInt(i) * step);
+        return {count, last, preview};
     }
 
     toExam(code, row) {
@@ -333,7 +359,13 @@ class Converter {
         if ((m = code.match(/^(\w+)\[:\]\s*=\s*\[(-?\d+)\]\s*\*\s*len\(\1\)$/))) {
             return m[1] + 'のすべての値を' + m[2] + 'にする';
         }
-        if ((m = code.match(/^for\s+(\w+)\s+in\s+range\s*\((.*)\)\s*:$/))) return this.rangeLoop(m[1], m[2], row);
+        const range = this.parseRange(code);
+        if (range) {
+            const {variable, start, limit, step} = range;
+            const change = step > 0n ? '増やし' : '減らし';
+            return variable + ' を ' + expression(start) + ' から ' + expression(limit) + ' まで ' +
+                (step > 0n ? step : -step) + ' ずつ' + change + 'ながら繰り返す:';
+        }
         if ((m = code.match(/^for\s+(\w+)\s+in\s+(\w+)\s*:$/))) return m[2] + 'の各要素' + m[1] + 'について繰り返す:';
         if (/^for\b/.test(code)) throw new Error('for は range(終点) または配列名を使い、末尾に : を付けてください。');
         if ((m = code.match(/^(if|elif|while)\s+(.+?)\s*:$/))) {
@@ -372,11 +404,15 @@ class Converter {
         if ((m = code.match(/^(\w+)の各要素(\w+)について繰り返す\s*:$/))) return 'for ' + m[2] + ' in ' + m[1] + ':';
         if ((m = code.match(/^(\w+)\s*を\s*(.+?)\s*から\s*(.+?)\s*まで\s*(.+?)\s*ずつ(増やし|減らし)ながら繰り返す\s*:$/))) {
             const [, variable, first, last, stride, direction] = m;
-            if (!/^\d+$/.test(stride) || !BigInt(stride)) throw new Error('刻み幅には正の整数を直接書いてください。');
+            if (!/^[1-9]\d*$/.test(stride)) throw new Error('刻み幅には正の整数を直接書いてください。');
+            this.checkRangeBound(first);
+            this.checkRangeBound(last);
             const up = direction === '増やし';
             const step = up ? BigInt(stride) : -BigInt(stride);
             const start = expression(first);
             const stop = this.shiftBound(expression(last), up ? 1n : -1n);
+            // Simplifying "x-1" to "x" may expose a non-integer literal.
+            this.checkRangeBound(stop);
             const args = step !== 1n ? [start, stop, step] : start === '0' && /^len\(.+\)$/.test(stop) ? [stop] : [start, stop];
             return 'for ' + variable + ' in range(' + args.join(', ') + '):';
         }

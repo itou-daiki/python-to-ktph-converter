@@ -6,7 +6,7 @@ class UIManager {
         this.pythonEditor = null;
         this.commonTestEditor = null;
         this.samplesConfig = null;
-        this.sampleAssetVersion = '20261229-compare';
+        this.sampleAssetVersion = '20261230-range';
         this.autocompleteDelay = 120;
         this.autocompleteTimers = new WeakMap();
         this.pythonIndentGuideMarks = [];
@@ -243,7 +243,15 @@ class UIManager {
     }
 
     lineHint(py, common) {
-        if (/\brange\s*\(/.test(py)) return 'range は終点を含みません。「まで」はその値を含み、刻み幅ずつ進みます。';
+        const range = window.converter.parseRange(py.trimEnd());
+        if (range) {
+            const values = window.converter.rangeValues(range);
+            if (!values) return 'range の終点は含みません。「まで」は境界です。刻み幅によっては境界に届きません。';
+            const {count, last, preview} = values;
+            const sequence = count ? preview.join(' → ') + '（最後は ' + last + '、' + count + '回分）' : '0回（値なし）';
+            const condition = range.limit + (range.step > 0n ? ' 以下' : ' 以上');
+            return 'range は ' + sequence + '。終点 ' + range.stop + ' は含まず、' + condition + '。';
+        }
         if (/^break\b/.test(py)) return 'break で、いちばん内側の繰り返しを抜けます。';
         if (common.includes('【外部からの入力】')) return 'この教材では「外部からの入力」を整数として扱います。';
         if (common.includes('【文字列の入力】')) return '文字列として受け取るので、先頭の 0 も残ります。';

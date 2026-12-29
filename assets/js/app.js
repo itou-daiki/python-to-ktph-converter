@@ -105,6 +105,9 @@ async function convertEditor(fromPython) {
         return;
     }
 
+    // The target cursor moves to the end on replacement. Keep the highlighted pair on a return trip.
+    const side = fromPython ? 0 : 1;
+    const sourceLine = uiManager.linePairs[uiManager.pairIndex]?.[side] ?? source.getCursor().line;
     clearConversionFeedback();
     if (converted !== original) {
         target.replaceRange(converted, {line: 0, ch: 0}, {line: target.lastLine(), ch: null}, 'convert');
@@ -118,7 +121,7 @@ async function convertEditor(fromPython) {
             };
         }
     }
-    const initial = converter.linePairs.findIndex(pair => pair[fromPython ? 0 : 1] === source.getCursor().line);
+    const initial = converter.linePairs.findIndex(pair => pair[side] === sourceLine);
     uiManager.linkLines(converter.linePairs, initial);
     status.textContent = fromPython ? '共通表記に変換済み' : 'Python に変換済み';
     if (converter.notes.length) {

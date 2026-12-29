@@ -81,7 +81,11 @@ test('共通表記の「まで」を含めて自分で数え、Python の実行�
             const loop = 'i を ' + a + ' から ' + b + ' まで ' + Math.abs(step) + ' ずつ' + label + 'ながら繰り返す:';
             const items = [];
             for (let i = a; up ? i <= b : i >= b; i += step) items.push(i);
-            examples.push(python(loop + '\n⎿ 表示する(i)') + '\nprint("end")');
+            const converted = python(loop + '\n⎿ 表示する(i)');
+            examples.push(converted + '\nprint("end")');
+            const values = converter.rangeValues(converter.parseRange(converted.split('\n')[0]));
+            assert.equal(values.count, BigInt(items.length));
+            assert.equal(values.last, items.length ? BigInt(items.at(-1)) : null);
             expected.push(...items.map(String), 'end');
             const forward = exam('for i in range(' + [a,b,step].join(',') + '):\n    print(i)');
             const m = forward.match(/から (-?\d+) まで (\d+) ずつ(増やし|減らし)/);
@@ -93,6 +97,9 @@ test('共通表記の「まで」を含めて自分で数え、Python の実行�
             const original = [];
             for (let i = a; up ? i < b : i > b; i += step) original.push(i);
             assert.deepEqual(examItems,original);
+            const pyValues = converter.rangeValues(converter.parseRange('for i in range(' + [a,b,step].join(',') + '):'));
+            assert.equal(pyValues.count, BigInt(original.length));
+            assert.equal(pyValues.last, original.length ? BigInt(original.at(-1)) : null);
         }
     }
     assert.deepEqual(run(examples.join('\n')).trim().split('\n'),expected);

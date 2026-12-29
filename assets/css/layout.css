@@ -377,6 +377,7 @@
 
 #pairHint {
     flex: 1 1 280px;
+    overflow-wrap: anywhere;
 }
 
 .conversion-controls .run-button {

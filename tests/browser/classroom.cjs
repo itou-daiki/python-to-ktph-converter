@@ -3,6 +3,19 @@ const assert = require('node:assert/strict');
 const {chromium, webkit} = require('playwright-core');
 const path = require('node:path');
 
+function loopGap(svg) {
+    const paths = Array.from(svg.querySelectorAll('.flowchart-loop-back-path'));
+    const nodes = Array.from(svg.querySelectorAll('.node')).map(node => node.getBoundingClientRect());
+    // Compare projected SVG coordinates with the actual edges of the update and decision nodes.
+    return paths.map(path => {
+        const start = path.getPointAtLength(0).matrixTransform(path.getScreenCTM());
+        const end = path.getPointAtLength(path.getTotalLength()).matrixTransform(path.getScreenCTM());
+        const bottom = nodes.map(n => Math.hypot(start.x - n.left - n.width / 2, start.y - n.bottom));
+        const left = nodes.map(n => Math.hypot(end.x - n.left, end.y - n.top - n.height / 2));
+        return Math.max(Math.min(...bottom), Math.min(...left));
+    });
+}
+
 async function classroom(browser, width) {
     const page = await browser.newPage({viewport: {width, height: 844}});
     const errors = [];
@@ -104,7 +117,7 @@ async function classroom(browser, width) {
         assert.equal(await read(0), source);
         assert.equal(await run(), '10\n30\n50');
         await page.waitForSelector('#flowchart svg');
-        assert.match(await page.textContent('#flowchart'), /i = i \+ 2/);
+        assert.match(await page.textContent('#flowchart'), /i の候補を 2 増やす/);
         await press('.flowchart-zoom-in-button');
         await press('.flowchart-zoom-reset-button');
         const pending = page.waitForEvent('download');
@@ -122,6 +135,7 @@ async function classroom(browser, width) {
         await set(1, '表示する(1 + 2)');
         await left();
         assert.equal(await run(), '3');
+        await checkRanges();
         await set(0, 's = input("番号: ")\nprint(s)');
         await right();
         await left();
@@ -154,6 +168,54 @@ async function classroom(browser, width) {
         throw error;
     } finally {
         await page.close();
+    }
+
+    async function checkRanges() {
+        const hint = () => page.textContent('#pairHint');
+        const diagram = () => page.textContent('#flowchart');
+        const drafts = () => Promise.all([read(0), read(1)]);
+        const py = 'step = -3\nfor i in range(11, 1, step):\n    print(i)';
+        const common = 'step = 3\ni を 11 から 2 まで step ずつ減らしながら繰り返す:\n⎿ 表示する(i)';
+        await set(0, py);
+        await set(1, common);
+        for (const convert of [left, right]) {
+            await convert();
+            assert.match(await status(), /2行目.*刻み幅/);
+            assert.deepEqual(await drafts(), [py, common]);
+            assert.equal(await page.isVisible('#comparison'), false);
+        }
+        await press('.share-generate-button');
+        await page.goto(await page.inputValue('#shareUrl'));
+        await page.reload();
+        await page.waitForFunction(() => document.querySelector('#flowchart').textContent.includes('刻み幅'));
+        assert.match(await diagram(), /2行目.*刻み幅/);
+        assert.equal(await page.locator('#flowchart svg').count(), 0);
+        assert.deepEqual(await drafts(), [py, common]);
+        assert.equal(await run(), '11\n8\n5\n2');
+        for (const [start, limit, stop, output] of [
+            [14, 2, 1, '14\n10\n6\n2'], [14, 1, 0, '14\n10\n6\n2'], [2, 4, 3, '']
+        ]) {
+            const header = 'for i in range(' + start + ', ' + stop + ', -4):';
+            const exam = 'i を ' + start + ' から ' + limit + ' まで 4 ずつ減らしながら繰り返す:';
+            await set(1, exam + '\n⎿ 表示する(i)');
+            await left();
+            assert.equal(await read(0), header + '\n    print(i)');
+            const expected = output ? /14 → 10 → 6 → 2.*最後は 2、4回分/ : /0回.*値なし/;
+            assert.match(await hint(), expected);
+            assert.equal(await run(), output || '実行完了（出力なし）');
+            await right();
+            assert.equal(await read(1), exam + '\n⎿ 表示する(i)');
+            assert.match(await hint(), expected);
+            assert.equal(await page.locator('.paired-line').count(), 2);
+            await page.waitForSelector('#flowchart svg');
+            assert.ok((await diagram()).includes('i の候補 ≥ ' + limit));
+            assert.match(await diagram(), /YES（i に代入）/);
+            const gaps = await page.locator('#flowchart svg').evaluate(loopGap);
+            assert.equal(gaps.length, 1);
+            assert.ok(gaps[0] < 1, '繰り返しの矢印のずれ ' + gaps[0] + 'px');
+            await page.locator('#comparison').scrollIntoViewIfNeeded();
+            await shot('range-' + limit);
+        }
     }
 }
 

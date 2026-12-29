@@ -4,7 +4,7 @@
 学習ポイント: range、負の刻み、終了値
 
 ```python
-# 10から2まで2ずつ減らす
+# 順に値を表示する
 for number in range(10, 0, -2):
     print(number)
 ```
