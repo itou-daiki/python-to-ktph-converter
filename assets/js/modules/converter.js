@@ -217,6 +217,41 @@ class Converter {
         return result;
     }
 
+    // Split only top-level commas. A bound can itself be a call, e.g. min(n, 8).
+    rangeArguments(text) {
+        const args = [];
+        let depth = 0;
+        let quote = '';
+        let start = 0;
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (quote) {
+                if (ch === '\\') i++;
+                else if (ch === quote) quote = '';
+            } else if (ch === '"' || ch === "'") quote = ch;
+            else if ('([{'.includes(ch)) depth++;
+            else if (')]}'.includes(ch)) depth--;
+            else if (ch === ',' && depth === 0) {
+                args.push(text.slice(start, i).trim());
+                start = i + 1;
+            }
+        }
+        if (text.slice(start).trim()) args.push(text.slice(start).trim());
+        if (quote || depth || !args.length || args.length > 3 || args.includes('')) {
+            throw new RangeError('range の引数を 1〜3 個にして、かっこと区切りを確認してください。');
+        }
+        return args;
+    }
+
+    // Python excludes the stop. The exam notation includes its bound.
+    shiftBound(value, delta) {
+        if (/^[+-]?\d+$/.test(value)) return String(BigInt(value) + delta);
+        const inverse = delta > 0n ? /^(.+?)\s*-\s*1$/ : /^(.+?)\s*\+\s*1$/;
+        const match = value.match(inverse);
+        if (match && /[\w)\]]$/.test(match[1])) return match[1];
+        return value + (delta > 0n ? '+1' : '-1');
+    }
+
     convertPythonExpression(text) {
         return this.replaceIdentifiersOutsideStrings(
             this.replaceOperators(text),
@@ -341,22 +376,21 @@ class Converter {
             return condition + ' の間繰り返す:';
         }
         
-        // Helper function to simplify arithmetic expressions
-        const simplifyExpression = (expr) => {
-            // Handle n-1-1 -> n-2, n+1-1 -> n, etc.
-            expr = expr.replace(/(\w+)\+1-1/g, '$1');  // n+1-1 -> n
-            expr = expr.replace(/(\w+)-1-1/g, '$1-2'); // n-1-1 -> n-2
-            expr = expr.replace(/(\w+)\+(\d+)-1/g, (match, variable, num) => {
-                const result = parseInt(num) - 1;
-                return result > 0 ? `${variable}+${result}` : variable;
-            }); // n+2-1 -> n+1, n+1-1 -> n
-            expr = expr.replace(/(\w+)-(\d+)-1/g, (match, variable, num) => {
-                const result = parseInt(num) + 1;
-                return `${variable}-${result}`;
-            }); // n-1-1 -> n-2, n-2-1 -> n-3
-            return expr;
-        };
-        
+        const range = line.match(/^for\s+(\w+)\s+in\s+range\s*\((.*)\)\s*:\s*(?:#.*)?$/);
+        if (range) {
+            const args = this.rangeArguments(range[2]);
+            const [start, stop, stride = '1'] = args.length === 1 ? ['0', args[0]] : args;
+            if (!/^[+-]?\d+$/.test(stride) || BigInt(stride) === 0n) {
+                throw new RangeError('刻み幅には 0 以外の整数を直接書いてください。');
+            }
+            const step = BigInt(stride);
+            const increasing = step > 0n;
+            const first = this.convertPythonExpression(start);
+            const last = this.shiftBound(this.convertPythonExpression(stop), increasing ? -1n : 1n);
+            const change = increasing ? '増やし' : '減らし';
+            return `${range[1]} を ${first} から ${last} まで ${increasing ? step : -step} ずつ${change}ながら繰り返す:`;
+        }
+
         // for ... in ... (iteration over collection)
         if (line.startsWith('for ') && line.includes(' in ') && !line.includes(' in range(')) {
             const match = line.match(/for\s+(\w+)\s+in\s+(\w+):/);
@@ -367,94 +401,6 @@ class Converter {
             }
         }
 
-        // for loop with range
-        if (line.startsWith('for ') && line.includes(' in range(')) {
-            const match = line.match(/for\s+(\w+)\s+in\s+range\((.*)\):/);
-            if (match) {
-                const variable = match[1];
-                // Apply operator replacement to parameters first
-                const rawParams = match[2];
-                const convertedParams = this.convertPythonExpression(rawParams);
-                const params = convertedParams.split(',').map(p => p.trim());
-                
-                if (params.length === 1) {
-                    // Check if params[0] is a simple number or an expression/variable
-                    const param = params[0];
-                    // Check if param contains operators (indicating it's an expression)
-                    const hasOperators = /[+\-*÷％]/.test(param);
-
-                    if (!hasOperators && !isNaN(parseInt(param)) && param === String(parseInt(param))) {
-                        // Simple integer literal
-                        const end = parseInt(param) - 1;
-                        return variable + ' を 0 から ' + end + ' まで 1 ずつ増やしながら繰り返す:';
-                    } else {
-                        // Expression or variable - subtract 1 and simplify
-                        let endExpr = param + '-1';
-                        endExpr = simplifyExpression(endExpr);
-                        return variable + ' を 0 から ' + endExpr + ' まで 1 ずつ増やしながら繰り返す:';
-                    }
-                } else if (params.length === 2) {
-                    const start = params[0];
-                    let end = params[1];
-
-                    // Check if end contains operators
-                    const hasOperators = /[+\-*÷％]/.test(end);
-
-                    // Handle simple numeric end values
-                    if (!hasOperators && !isNaN(parseInt(end)) && end === String(parseInt(end))) {
-                        const endNum = parseInt(end) - 1;
-                        return variable + ' を ' + start + ' から ' + endNum + ' まで 1 ずつ増やしながら繰り返す:';
-                    } else {
-                        // Handle expressions like n+1, n-1, 4+1, etc.
-                        const plusOneMatch = end.match(/^(\w+|\d+)\+1$/);
-                        if (plusOneMatch) {
-                            // n+1 becomes n (since Python's range(1, n+1) goes from 1 to n inclusive)
-                            const baseVar = plusOneMatch[1];
-                            return variable + ' を ' + start + ' から ' + baseVar + ' まで 1 ずつ増やしながら繰り返す:';
-                        } else {
-                            // For other expressions, subtract 1 and simplify
-                            let endExpr = end + '-1';
-                            endExpr = simplifyExpression(endExpr);
-                            return variable + ' を ' + start + ' から ' + endExpr + ' まで 1 ずつ増やしながら繰り返す:';
-                        }
-                    }
-                } else if (params.length === 3) {
-                    const start = params[0];
-                    let end = params[1];
-                    const step = params[2];
-                    const stepNum = parseInt(step);
-
-                    // Check if end contains operators
-                    const hasOperators = /[+\-*÷％]/.test(end);
-
-                    if (stepNum > 0) {
-                        if (!hasOperators && !isNaN(parseInt(end)) && end === String(parseInt(end))) {
-                            const endNum = parseInt(end) - 1;
-                            return variable + ' を ' + start + ' から ' + endNum + ' まで ' + step + ' ずつ増やしながら繰り返す:';
-                        } else {
-                            // Handle expressions like n+1 for 3-parameter range
-                            const plusOneMatch = end.match(/^(\w+|\d+)\+1$/);
-                            if (plusOneMatch) {
-                                const baseVar = plusOneMatch[1];
-                                return variable + ' を ' + start + ' から ' + baseVar + ' まで ' + step + ' ずつ増やしながら繰り返す:';
-                            } else {
-                                let endExpr = end + '-1';
-                                endExpr = simplifyExpression(endExpr);
-                                return variable + ' を ' + start + ' から ' + endExpr + ' まで ' + step + ' ずつ増やしながら繰り返す:';
-                            }
-                        }
-                    } else {
-                        if (!hasOperators && !isNaN(parseInt(end)) && end === String(parseInt(end))) {
-                            const endNum = parseInt(end) + 1;
-                            return variable + ' を ' + start + ' から ' + endNum + ' まで ' + Math.abs(stepNum) + ' ずつ減らしながら繰り返す:';
-                        } else {
-                            return variable + ' を ' + start + ' から ' + end + '+1 まで ' + Math.abs(stepNum) + ' ずつ減らしながら繰り返す:';
-                        }
-                    }
-                }
-            }
-        }
-        
         // Handle multiple assignments in one line (Python: x = 1; y = 2 -> Common Test: x = 1, y = 2)
         if (line.includes(';')) {
             line = line.replace(/;\s*/g, ', ');
@@ -779,96 +725,21 @@ class Converter {
             return `for ${variable} in ${collection}:`;
         }
 
-        // Helper function to simplify arithmetic expressions for reverse conversion
-        const reverseSimplifyExpression = (expr) => {
-            // Handle n-2+1 -> n-1, n+1+1 -> n+2, etc.
-            expr = expr.replace(/(\w+)-(\d+)\+1/g, (match, variable, num) => {
-                const result = parseInt(num) - 1;
-                return result > 0 ? `${variable}-${result}` : variable;
-            }); // n-2+1 -> n-1, n-1+1 -> n
-            expr = expr.replace(/(\w+)\+(\d+)\+1/g, (match, variable, num) => {
-                const result = parseInt(num) + 1;
-                return `${variable}+${result}`;
-            }); // n+1+1 -> n+2, n+2+1 -> n+3
-            expr = expr.replace(/(\w+)\+1\+1/g, '$1+2'); // n+1+1 -> n+2
-            expr = expr.replace(/(\w+)-1\+1/g, '$1'); // n-1+1 -> n
-            return expr;
-        };
-        
-        // For loop - handle expression-based ranges like 要素数(numbers)-1
-        const forMatchExpression = line.match(/(\w+)\s*を\s*(.+?)\s*から\s*(.+?)\s*まで\s*(\d+)\s*ずつ(増やし|減らし)ながら繰り返す:/);
-        if (forMatchExpression) {
-            const variable = forMatchExpression[1];
-            const startExpression = this.convertCommonExpression(forMatchExpression[2].trim());
-            let endExpression = forMatchExpression[3].trim();
-            const step = parseInt(forMatchExpression[4]);
-            const direction = forMatchExpression[5];
-
-            if (/^\d+$/.test(endExpression)) {
-                const end = parseInt(endExpression);
-                if (direction === '増やし') {
-                    return step === 1
-                        ? `for ${variable} in range(${startExpression}, ${end + 1}):`
-                        : `for ${variable} in range(${startExpression}, ${end + 1}, ${step}):`;
-                }
-                return `for ${variable} in range(${startExpression}, ${end - 1}, -${step}):`;
+        const loop = line.match(/^(\w+)\s*を\s*(.+?)\s*から\s*(.+?)\s*まで\s*(.+?)\s*ずつ(増やし|減らし)ながら繰り返す:/);
+        if (loop) {
+            const [, variable, first, last, stride, direction] = loop;
+            if (!/^\d+$/.test(stride) || BigInt(stride) === 0n) {
+                throw new RangeError('刻み幅には正の整数を直接書いてください。');
             }
-
-            if (direction === '増やし') {
-                // Handle 要素数(variable)-1 pattern
-                if (endExpression.includes('要素数(') && endExpression.includes(')-1')) {
-                    // Extract the variable from 要素数(variable)-1
-                    const varMatch = endExpression.match(/要素数\(([^)]+)\)-1/);
-                    if (varMatch) {
-                        const arrayVar = this.replaceIdentifiersOutsideStrings(varMatch[1], this.commonToPythonArrayNames);
-                        return startExpression === '0'
-                            ? `for ${variable} in range(len(${arrayVar})):`
-                            : `for ${variable} in range(${startExpression}, len(${arrayVar})):`;
-                    }
-                }
-                // Handle other expressions
-                else if (/\s*-\s*1\s*$/.test(endExpression)) {
-                    // Remove -1 and add +1 to convert back to Python range
-                    const baseExpression = endExpression.replace(/\s*-\s*1\s*$/, '').trim();
-                    return `for ${variable} in range(${startExpression}, ${this.convertCommonExpression(baseExpression)}):`;
-                } else {
-                    // Add +1 to the end expression and simplify
-                    let pythonEndExpr = this.convertCommonExpression(endExpression) + ' + 1';
-                    pythonEndExpr = reverseSimplifyExpression(pythonEndExpr);
-                    
-                    if (step === 1) {
-                        return `for ${variable} in range(${startExpression}, ${pythonEndExpr}):`;
-                    } else {
-                        return `for ${variable} in range(${startExpression}, ${pythonEndExpr}, ${step}):`;
-                    }
-                }
-            } else {
-                return `for ${variable} in range(${startExpression}, ${this.convertCommonExpression(endExpression)} - 1, -${step}):`;
-            }
+            const increasing = direction === '増やし';
+            const step = increasing ? BigInt(stride) : -BigInt(stride);
+            const start = this.convertCommonExpression(first);
+            const stop = this.shiftBound(this.convertCommonExpression(last), increasing ? 1n : -1n);
+            const args = step !== 1n ? [start, stop, step]
+                : start === '0' && /^len\(.+\)$/.test(stop) ? [stop] : [start, stop];
+            return `for ${variable} in range(${args.join(', ')}):`;
         }
 
-        // For loop - original numeric ranges
-        const forMatch = line.match(/(\w+)\s*を\s*(\d+)\s*から\s*(\d+)\s*まで\s*(\d+)\s*ずつ(増やし|減らし)ながら繰り返す:/);
-        if (forMatch) {
-            const variable = forMatch[1];
-            const start = parseInt(forMatch[2]);
-            const end = parseInt(forMatch[3]);
-            const step = parseInt(forMatch[4]);
-            const direction = forMatch[5];
-
-            if (direction === '増やし') {
-                // Convert back to Python range: end value needs +1
-                if (step === 1) {
-                    return `for ${variable} in range(${start}, ${end + 1}):`;
-                } else {
-                    return `for ${variable} in range(${start}, ${end + 1}, ${step}):`;
-                }
-            } else {
-                // For decreasing: end value needs -1
-                return `for ${variable} in range(${start}, ${end - 1}, -${step}):`;
-            }
-        }
-        
         // Array initialization pattern
         const arrayFillMatch = line.match(/(\w+)のすべての値を(\d+)にする/);
         if (arrayFillMatch) {

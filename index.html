@@ -14,10 +14,10 @@
     <!-- Custom CSS -->
     <link rel="stylesheet" href="assets/css/main.css?v=20260711-samples-20">
     <link rel="stylesheet" href="assets/css/components.css?v=20260711-classroom-a11y">
-    <link rel="stylesheet" href="assets/css/layout.css?v=20260711-classroom-a11y">
+    <link rel="stylesheet" href="assets/css/layout.css?v=20261229-range">
     <link rel="stylesheet" href="assets/css/editor.css?v=20260711-panel-controls">
     <link rel="stylesheet" href="assets/css/modal.css?v=20260711-classroom">
-    <link rel="stylesheet" href="assets/css/responsive.css?v=20260711-mobile-panel-heights">
+    <link rel="stylesheet" href="assets/css/responsive.css?v=20261229-range">
     <link rel="stylesheet" href="assets/css/commontest-highlight.css?v=20260711-classroom-a11y">
     <link rel="stylesheet" href="assets/css/info-sections.css?v=20260711-css-cleanup">
     
@@ -36,7 +36,7 @@
 
     <!-- Header -->
     <header>
-        <h1><a class="header-title-link" href="./">Python ⇄ 共通テスト用プログラム表記 変換ツール</a></h1>
+        <h1><a class="header-title-link" href="./">Python ⇄ 共通テスト用プログラム表記 <span class="title-suffix">変換ツール</span></a></h1>
         <p>Created by Dit-Lab.(Daiki ITO)・Shinichi UEGAKI・Takumi MATSUSHIMA・Yuki AKIYOSHI</p>
     </header>
 
@@ -79,11 +79,17 @@
                 <button class="convert-button-right" type="button" title="Pythonから共通テスト用プログラム表記へ変換" aria-label="Pythonから共通テスト用プログラム表記へ変換">
                     <span class="conversion-icon conversion-icon-horizontal" aria-hidden="true">→</span>
                     <span class="conversion-icon conversion-icon-vertical" aria-hidden="true">↓</span>
+                    <span class="conversion-target">共通表記へ</span>
                 </button>
                 <button class="convert-button-left" type="button" title="共通テスト用プログラム表記からPythonへ変換" aria-label="共通テスト用プログラム表記からPythonへ変換">
                     <span class="conversion-icon conversion-icon-horizontal" aria-hidden="true">←</span>
                     <span class="conversion-icon conversion-icon-vertical" aria-hidden="true">↑</span>
+                    <span class="conversion-target">Python へ</span>
                 </button>
+                <div class="conversion-feedback">
+                    <p id="conversionStatus" role="status"></p>
+                    <button type="button" id="conversionUndo" hidden>変換を戻す</button>
+                </div>
                 <button class="run-button" type="button" title="Pythonコードを実行">実行</button>
                 <button class="clear-button" type="button" title="入力・フローチャート・実行結果をすべて消去">全消去</button>
             </div>
@@ -303,10 +309,10 @@
 
     <!-- JavaScript Modules -->
     <script src="assets/js/modules/commontest-mode.js?v=20260708-audit"></script>
-    <script src="assets/js/modules/converter.js?v=20260711-samples-20"></script>
+    <script src="assets/js/modules/converter.js?v=20261229-range"></script>
     <script src="assets/js/modules/executor.js?v=20260711-classroom"></script>
     <script src="assets/js/modules/flowchart.js?v=20260711-clean-flow-labels"></script>
-    <script src="assets/js/modules/ui.js?v=20260711-samples-20"></script>
-    <script src="assets/js/app.js?v=20260711-lazy-pyodide"></script>
+    <script src="assets/js/modules/ui.js?v=20261229-range"></script>
+    <script src="assets/js/app.js?v=20261229-range"></script>
 </body>
 </html>

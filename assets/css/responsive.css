@@ -46,13 +46,17 @@
     .conversion-controls {
         grid-column: 1; 
         grid-row: 2;
-        flex-direction: row;
-        justify-content: center;
-        padding: 15px;
-        gap: 15px;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 0;
+        gap: 8px;
         margin: 0;
     }
+
+    .conversion-feedback { grid-column: 1 / -1; }
+    .conversion-error { text-align: center; }
+    .conversion-controls button { padding: 4px; }
+    .conversion-controls { padding-inline: 6px; }
 
     .conversion-icon-horizontal {
         display: none;
@@ -172,24 +176,9 @@
         font-size: 11px;
     }
 
-    .convert-button-right,
-    .convert-button-left {
-        width: 40px;
-        height: 40px;
-        font-size: 18px;
-    }
-
-    .conversion-controls {
-        gap: 12px;
-        padding: 10px;
-    }
-
-    .conversion-controls .run-button,
-    .conversion-controls .clear-button {
-        width: 55px;
-        height: 28px;
-        font-size: 11px;
-    }
+    header { padding: 14px 10px; }
+    header h1 { text-wrap: balance; }
+    header p { font-size: 14px; line-height: 1.55; }
 
     .sample-selector {
         flex-direction: column;

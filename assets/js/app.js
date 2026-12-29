@@ -30,6 +30,11 @@ window.addEventListener('load', async function() {
         // Initialize UI
         console.log('Setting up editors and event listeners...');
         uiManager.initializeEditors();
+        uiManager.pythonEditor.on('change', () => {
+            clearConversionFeedback();
+            if (flowchartGenerator) flowchartGenerator.clearFlowchart();
+        });
+        uiManager.commonTestEditor.on('change', clearConversionFeedback);
         await uiManager.initializeSamples();
         uiManager.setupEventListeners();
 
@@ -60,60 +65,59 @@ window.addEventListener('load', async function() {
  * Global functions kept for simple integrations and backwards compatibility.
  */
 
-// Convert Python to Common Test
-async function convertPythonToCommon() {
-    console.log('=== Convert Python to Common Test ===');
-    
-    if (!uiManager || !converter) {
-        console.error('UIManager or Converter not initialized');
-        return;
-    }
-    
-    try {
-        const pythonCode = uiManager.getPythonCode();
-        console.log('Converting Python code:', pythonCode.substring(0, 100) + '...');
-        
-        const commonTestCode = await converter.pythonToCommonTest(pythonCode);
-        uiManager.setCommonTestCode(commonTestCode);
-        
-        // Generate flowchart from Python code with Common Test style labels
-        if (flowchartGenerator) {
-            await flowchartGenerator.generateFlowchart(pythonCode);
-        }
-        
-        console.log('Python to Common Test conversion completed successfully');
-    } catch (error) {
-        console.error('Conversion failed:', error);
-        alert('Conversion failed: ' + error.message);
-    }
+function clearConversionFeedback() {
+    const status = document.getElementById('conversionStatus');
+    status.textContent = '';
+    status.classList.remove('conversion-error');
+    const undo = document.getElementById('conversionUndo');
+    undo.hidden = true;
+    undo.onclick = null;
 }
 
-// Convert Common Test to Python
-async function convertCommonToPython() {
-    console.log('=== Convert Common Test to Python ===');
-    
-    if (!uiManager || !converter) {
-        console.error('UIManager or Converter not initialized');
+function convertPythonToCommon() {
+    return convertEditor(true);
+}
+
+function convertCommonToPython() {
+    return convertEditor(false);
+}
+
+async function convertEditor(fromPython) {
+    if (!uiManager || !converter) return;
+    const source = fromPython ? uiManager.pythonEditor : uiManager.commonTestEditor;
+    const target = fromPython ? uiManager.commonTestEditor : uiManager.pythonEditor;
+    const status = document.getElementById('conversionStatus');
+    const undo = document.getElementById('conversionUndo');
+    const original = target.getValue();
+    const code = source.getValue();
+    let converted;
+    try {
+        if (!code.trim()) {
+            throw new Error(fromPython ? 'Python を入力してください。' : '共通テスト表記を入力してください。');
+        }
+        converted = fromPython ? converter.pythonToCommonTest(code) : converter.commonTestToPython(code);
+        if (!converted.trim()) throw new Error('変換できる行がありません。');
+    } catch (error) {
+        status.classList.add('conversion-error');
+        status.textContent = '変換を中止。' + error.message;
         return;
     }
-    
-    try {
-        const commonTestCode = uiManager.getCommonTestCode();
-        console.log('Converting Common Test code:', commonTestCode.substring(0, 100) + '...');
-        
-        const pythonCode = await converter.commonTestToPython(commonTestCode);
-        uiManager.setPythonCode(pythonCode);
-        
-        // Generate flowchart from Python code with Common Test style labels
-        if (flowchartGenerator) {
-            await flowchartGenerator.generateFlowchart(pythonCode);
+
+    clearConversionFeedback();
+    if (converted !== original) {
+        target.setValue(converted);
+        if (original.trim()) {
+            undo.hidden = false;
+            undo.onclick = () => {
+                target.setValue(original);
+                status.textContent = '変換前に戻しました';
+                if (flowchartGenerator) flowchartGenerator.generateFlowchart(uiManager.getPythonCode());
+                target.focus();
+            };
         }
-        
-        console.log('Common Test to Python conversion completed successfully');
-    } catch (error) {
-        console.error('Conversion failed:', error);
-        alert('Conversion failed: ' + error.message);
     }
+    status.textContent = fromPython ? '共通表記に変換済み' : 'Python に変換済み';
+    if (flowchartGenerator) await flowchartGenerator.generateFlowchart(uiManager.getPythonCode());
 }
 
 // Execute code

@@ -91,7 +91,8 @@ class UIManager {
             theme: 'material-darker',
             lineNumbers: true,
             gutters: ['CodeMirror-linenumbers'],
-            lineWrapping: false,
+            // 長い繰り返しの行でも、方向や刻み幅を同じ画面で読めるようにする。
+            lineWrapping: options.mode === 'commontest',
             placeholder: options.placeholder,
             viewportMargin: 10,
             scrollbarStyle: 'native',
