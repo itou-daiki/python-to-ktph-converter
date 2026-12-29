@@ -30,13 +30,14 @@ class Executor {
         return this.pyodide;
     }
 
-    async runPythonCode(pythonCode) {
+    async runPythonCode(pythonCode, isCurrent = () => true) {
         const outputDiv = document.getElementById('output');
         outputDiv.textContent = '';
 
         if (!this.pyodide) {
             await this.initPyodide();
         }
+        if (!isCurrent()) return;
 
         const capturedOutput = [];
         this.pyodide.globals.set('capturedOutput', capturedOutput);
@@ -65,7 +66,7 @@ def custom_input(prompt=''):
         captured_output.append(prompt)
     value = js.window.prompt(prompt if prompt else '入力してください:')
     if value is not None:
-        captured_output.append(str(value) + ' ←キーボードから入力\\n')
+        captured_output.append(str(value) + ' ← 入力\\n')
     return value if value is not None else ''
 
 builtins.print = custom_print
@@ -74,9 +75,11 @@ builtins.input = custom_input
 
             const result = await this.pyodide.runPythonAsync(pythonCode, {globals});
             if (this.pyodide.isPyProxy(result)) result.destroy();
+            if (!isCurrent()) return;
             this.renderCapturedOutput(capturedOutput.join(''), outputDiv);
             outputDiv.scrollTop = outputDiv.scrollHeight;
         } catch (error) {
+            if (!isCurrent()) return;
             const trace = error.message.trim();
             const line = [...trace.matchAll(/File "<exec>", line (\d+)/g)].at(-1)?.[1];
             const detail = trace.split('\n').at(-1);
@@ -104,7 +107,7 @@ builtins.input = custom_input
             return;
         }
 
-        const marker = '←キーボードから入力';
+        const marker = '← 入力';
         const parts = output.split(marker);
         outputDiv.replaceChildren();
 

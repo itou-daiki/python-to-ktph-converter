@@ -44,8 +44,9 @@ input:focus-visible,
 
 .python-copy-button,
 .common-copy-button {
-    width: 30px;
+    min-width: 50px;
     height: 28px;
+    white-space: nowrap;
     padding: 0;
 }
 

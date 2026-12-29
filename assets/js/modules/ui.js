@@ -6,7 +6,7 @@ class UIManager {
         this.pythonEditor = null;
         this.commonTestEditor = null;
         this.samplesConfig = null;
-        this.sampleAssetVersion = '20261230-range';
+        this.sampleAssetVersion = '20261230-drafts';
         this.autocompleteDelay = 120;
         this.autocompleteTimers = new WeakMap();
         this.pythonIndentGuideMarks = [];
@@ -136,27 +136,71 @@ class UIManager {
     }
 
     setupComparison() {
+        this.revision = 0;
+        this.validDrafts = null;
         this.linePairs = [];
         this.lineMarks = [];
         this.editors = [this.pythonEditor, this.commonTestEditor];
         this.editors.forEach((editor, side) => {
+            const language = side === 0 ? 'Python' : '共通テスト用プログラム表記';
+            editor.getInputField().setAttribute('aria-label', language + 'の編集。Esc で変換ボタンへ移動');
+            editor.on('keydown', (cm, event) => {
+                if (event.key !== 'Escape' || event.isComposing || cm.state.completionActive || this.expandedPanelKind) return;
+                event.preventDefault();
+                document.querySelector(side === 0 ? '.convert-button-right' : '.convert-button-left').focus();
+            });
             editor.on('cursorActivity', () => {
                 if (!editor.hasFocus()) return;
                 const index = this.linePairs.findIndex(pair => pair[side] === editor.getCursor().line);
                 if (index >= 0) this.compareLine(index, side);
             });
             editor.on('change', () => {
+                this.revision++;
+                this.clearFeedback();
                 this.resetComparison();
+                if (this.currentSample) {
+                    document.getElementById('sampleSelect').value = '';
+                    this.updateSampleDescription('');
+                }
                 this.currentSample = null;
                 this.clearGeneratedUrls();
-                if (side === 0) this.clearOutput();
-                if (side === 1 && this.getCommonTestCode().trim()) {
-                    document.getElementById('conversionStatus').textContent = '「Python へ」で変更を反映できます。';
+                this.clearOutput();
+                window.flowchartGenerator?.clearFlowchart();
+                if (this.commonTestEditor.lineCount() > 1 || this.commonTestEditor.getLine(0).trim()) {
+                    document.getElementById('conversionStatus').textContent = side === 1
+                        ? '共通表記を編集しました。「Python へ」で実行用のコードに反映できます。'
+                        : 'Python を編集しました。「共通表記へ」で対応を確認できます。';
                 }
             });
         });
         this.bindClick('#previousPair', () => this.compareLine(this.pairIndex - 1));
         this.bindClick('#nextPair', () => this.compareLine(this.pairIndex + 1));
+    }
+
+    clearFeedback() {
+        const status = document.getElementById('conversionStatus');
+        status.textContent = '';
+        status.classList.remove('conversion-error');
+        for (const id of ['conversionUndo', 'problemJump']) {
+            const button = document.getElementById(id);
+            button.hidden = true;
+            button.onclick = null;
+        }
+        document.getElementById('conversionUndo').textContent = '変換を戻す';
+    }
+
+    restorePair(pair) {
+        this.editors.forEach((editor, i) => {
+            if (editor.getValue() !== pair.code[i]) editor.setValue(pair.code[i]);
+        });
+        if (pair.sample) {
+            this.currentSample = pair.sample;
+            document.getElementById('sampleSelect').value = pair.sample;
+            this.updateSampleDescription(pair.sample);
+        }
+        this.linkLines(pair.lines, pair.index);
+        document.getElementById('conversionStatus').textContent = '直前の両原稿に戻しました。';
+        window.flowchartGenerator?.generateFlowchart(pair.code[0]);
     }
 
     resetComparison() {
@@ -201,11 +245,29 @@ class UIManager {
     }
 
     showProblem(editor, error, action) {
+        this.clearFeedback();
         this.resetComparison();
         const status = document.getElementById('conversionStatus');
         status.classList.add('conversion-error');
         const side = editor === this.pythonEditor ? 'Python' : '共通表記';
         status.textContent = action + 'を中止。' + side + '　' + error.message;
+        const pair = this.validDrafts;
+        if (pair && this.editors.some((cm, i) => cm.getValue() !== pair.code[i])) {
+            // Keep the failed edits available while looking back at the last corresponding pair.
+            const undo = document.getElementById('conversionUndo');
+            undo.textContent = '直前の両原稿を見る';
+            undo.hidden = false;
+            undo.onclick = () => {
+                const pending = this.editors.map(cm => cm.getValue());
+                this.restorePair(pair);
+                undo.textContent = '編集中の原稿に戻る';
+                undo.hidden = false;
+                undo.onclick = () => {
+                    this.editors.forEach((cm, i) => cm.setValue(pending[i]));
+                    this.showProblem(editor, error, action);
+                };
+            };
+        }
         if (error.sourceLine) {
             this.markLine(editor, error.sourceLine - 1, 'problem-line');
             const jump = document.getElementById('problemJump');
@@ -219,9 +281,11 @@ class UIManager {
     }
 
     linkLines(pairs, initial = 0) {
+        this.clearFeedback();
         this.resetComparison();
         if (!pairs.length) return;
         this.linePairs = pairs;
+        this.validDrafts = {code: this.editors.map(cm => cm.getValue()), lines: pairs, sample: this.currentSample};
         document.getElementById('comparison').hidden = false;
         this.compareLine(Math.max(0, initial));
     }
@@ -231,6 +295,7 @@ class UIManager {
         if (!pair) return;
         this.clearMarks();
         this.pairIndex = index;
+        this.validDrafts.index = index;
         this.editors.forEach((editor, side) => this.markLine(editor, pair[side], 'paired-line', side !== activeSide));
         document.getElementById('previousPair').disabled = index === 0;
         document.getElementById('nextPair').disabled = index === this.linePairs.length - 1;
@@ -239,12 +304,15 @@ class UIManager {
         const common = this.commonTestEditor.getLine(pair[1]).trim();
         document.getElementById('pairPython').textContent = py;
         document.getElementById('pairCommon').textContent = common;
-        document.getElementById('pairHint').textContent = this.lineHint(window.Converter.scan(py).code, window.Converter.scan(common).code);
+        document.getElementById('pairHint').textContent = this.lineHint(window.Converter.scan(py).code, window.Converter.scan(common, true).code);
     }
 
     lineHint(py, common) {
         const range = window.converter.parseRange(py.trimEnd());
         if (range) {
+            if (range.start === '0' && range.step === 1n && /^len\(\w+\)$/.test(range.stop)) {
+                return '添字は 0 から順に増えます。終点の要素数は含まず、最後の添字は要素数 − 1 です。';
+            }
             const values = window.converter.rangeValues(range);
             if (!values) return 'range の終点は含みません。「まで」は境界です。刻み幅によっては境界に届きません。';
             const {count, last, preview} = values;
@@ -256,7 +324,10 @@ class UIManager {
         if (common.includes('【外部からの入力】')) return 'この教材では「外部からの入力」を整数として扱います。';
         if (common.includes('【文字列の入力】')) return '文字列として受け取るので、先頭の 0 も残ります。';
         if (common.includes('【実数の入力】')) return '実数として受け取るので、小数も入力できます。';
-        if (py.includes('//') || py.includes('%')) return '17 ÷ 5 の商は 3、17 ％ 5 の余りは 2 です。';
+        if (/^(if|elif|while)\b/.test(py) && /\b(and|or|not)\b/.test(py)) {
+            return 'かっこの中を先に見ます。論理演算の優先順位は not、and、or の順です。';
+        }
+        if (py.includes('//') || py.includes('%')) return '整数の商は // と ÷、余りは % と ％ が対応します。';
         if (/^if\b/.test(py)) return '条件が成り立つと、次の段の処理を行います。';
         if (/^elif\b/.test(py)) return '前の条件が成り立たなかったときに、この条件を調べます。';
         if (/^else:/.test(py)) return 'どの条件も成り立たなかったときの処理です。';
@@ -1868,11 +1939,7 @@ class UIManager {
         this.bindClick('.output-clear-button', () => this.clearOutput());
         this.setupPanelDisplayControls();
 
-        this.bindClick('#trySearch', () => {
-            document.getElementById('sampleSelect').value = 'linear-search';
-            this.updateSampleDescription('linear-search');
-            return this.requestSampleLoad('linear-search');
-        });
+        this.bindClick('#trySearch', () => this.requestSampleLoad('linear-search'));
 
         // Load sample button
         this.bindClick('.load-sample-button', () => {
@@ -2004,8 +2071,9 @@ class UIManager {
         const lines = code.replace(/\r\n/g, '\n').split('\n');
         const formatted = lines.map((line, index) => {
             const withoutTrailing = line.replace(/\s+$/g, '');
+            if (/^\s*[#＃]/.test(withoutTrailing)) return withoutTrailing;
             const normalizedPrefix = this.normalizeCommonPrefix(withoutTrailing);
-            return this.normalizeOperatorSpacing(normalizedPrefix, index);
+            return this.normalizeOperatorSpacing(normalizedPrefix, index, true);
         });
 
         return this.limitBlankLines(formatted).join('\n').trimEnd();
@@ -2036,9 +2104,9 @@ class UIManager {
         return `${symbols.join(' ')} ${body}`;
     }
 
-    normalizeOperatorSpacing(line, index) {
+    normalizeOperatorSpacing(line, index, common = false) {
         return window.converter.atLine(index + 1, () => {
-            const {code, comment, restore} = window.Converter.scan(line);
+            const {code, comment, restore} = window.Converter.scan(line, common);
             const formatted = restore(this.formatCodeSegment(code));
             if (!comment) return formatted;
             return (formatted.trim() ? formatted.trimEnd() + '  ' : formatted) + comment;
@@ -2140,6 +2208,7 @@ class UIManager {
             if (!confirmed) return false;
         }
 
+        this.validDrafts = null;
         this.pythonEditor.setValue('');
         this.commonTestEditor.setValue('');
         if (window.flowchartGenerator) {
@@ -2192,6 +2261,7 @@ class UIManager {
     clearOutput() {
         this.clearExecutionLine();
         document.getElementById('output').textContent = '';
+        document.querySelector('.bottom-right .panel-title').textContent = '実行結果';
     }
 
     async requestSampleLoad(sampleKey) {
@@ -2202,7 +2272,11 @@ class UIManager {
 
         if (hasEditorContent) {
             const confirmed = window.confirm('現在の入力内容を、選択したサンプルで置き換えます。よろしいですか？');
-            if (!confirmed) return false;
+            if (!confirmed) {
+                document.getElementById('sampleSelect').value = this.currentSample || '';
+                this.updateSampleDescription(this.currentSample);
+                return false;
+            }
         }
 
         return this.loadSampleCode(sampleKey);
@@ -2422,11 +2496,13 @@ class UIManager {
                 (!data.python && !data.common)) throw new Error('コードがありません。');
             if ((this.getPythonCode() || this.getCommonTestCode()) &&
                 !window.confirm('現在の入力を共有URLのコードで置き換えますか？')) return;
+            this.validDrafts = null;
             this.pythonEditor.setValue(data.python || '');
             this.commonTestEditor.setValue(data.common || '');
             this.refreshEditors();
-            if (window.flowchartGenerator && data.python) window.flowchartGenerator.generateFlowchart(data.python);
-            if (!data.python || !data.common) return;
+            const draw = () => window.flowchartGenerator?.generateFlowchart(data.python);
+            if (!data.common) return draw();
+            if (!data.python) return;
 
             // Trust neither a shared sample id nor the relative positions of two drafts.
             const sample = this.samplesConfig.samples.find(item => item.id === data.sample);
@@ -2437,20 +2513,28 @@ class UIManager {
                         this.getCommonTestCode() !== data.common) return;
                     if (pythonCode === data.python && commonCode === data.common) {
                         this.linkSample(sample);
-                        return;
+                        return draw();
                     }
                 } catch { /* The embedded drafts still work without the original sample files. */ }
             }
             const check = new window.Converter();
+            let problem;
             for (const toExam of [true, false]) {
                 try {
-                    const matches = toExam ? check.pythonToCommonTest(data.python) === data.common
-                        : check.commonTestToPython(data.common) === data.python;
+                    const matches = check.convert(toExam ? data.python : data.common, toExam, {complete: true})
+                        === (toExam ? data.common : data.python);
                     if (!matches) continue;
                     this.linkLines(check.linePairs);
-                    document.getElementById('conversionStatus').textContent = '';
-                    break;
-                } catch { /* Leave both shared drafts editable. */ }
+                    return draw();
+                } catch (error) {
+                    problem ??= {editor: this.editors[toExam ? 0 : 1], error};
+                }
+            }
+            if (problem) this.showProblem(problem.editor, problem.error, '変換');
+            const status = document.getElementById('conversionStatus');
+            status.textContent = '左右は未変換です。' + (problem ? status.textContent : '使う側から変換してください。');
+            if (problem?.editor === this.pythonEditor) {
+                document.getElementById('flowchart').textContent = '図を作成できません。' + problem.error.message;
             }
         } catch {
             alert('共有URLを読み込めませんでした。URLが途中で切れていないか確認してください。');

@@ -8,7 +8,7 @@
     
     <!-- Custom CSS -->
     <link rel="stylesheet" href="assets/css/main.css?v=20260711-classroom-a11y">
-    <link rel="stylesheet" href="assets/css/detail-pages.css?v=20260711-classroom-a11y">
+    <link rel="stylesheet" href="assets/css/detail-pages.css?v=20261230-drafts">
 </head>
 <body>
     <!-- Header -->
@@ -99,11 +99,11 @@ numbers = [1, 2, 3, 4, 5]
 
 # 要素へのアクセス
 first_fruit = fruits[0]  # "りんご"
-last_number = numbers[-1]  # 5
+last_number = numbers[len(numbers) - 1]  # 5
 
-# 要素の追加・削除
+# 要素を追加する
 fruits.append("いちご")
-numbers.remove(3)</code></pre>
+print(fruits)</code></pre>
                     </div>
                 </div>
             </div>
@@ -135,16 +135,16 @@ if age >= 18 and has_license:
                         <h4>繰り返し（for文）</h4>
                         <pre><code># range()を使った繰り返し
 for i in range(5):
-    print("回数: " + str(i))
+    print(i + 1, "回目　添字", i)
 
 # リストの要素を順番に処理
 fruits = ["りんご", "バナナ", "オレンジ"]
 for fruit in fruits:
     print("果物: " + fruit)
 
-# enumerate()でインデックスも取得
-for index, fruit in enumerate(fruits):
-    print(str(index) + ": " + fruit)</code></pre>
+# 添字と値を取り出す
+for index in range(len(fruits)):
+    print(index, fruits[index])</code></pre>
                     </div>
 
                     <div class="syntax-item">
@@ -188,7 +188,7 @@ result = calculate_area(5, 3)</code></pre>
 
                     <div class="syntax-item">
                         <h4>デフォルト引数</h4>
-                        <pre><code># デフォルト値を持つ引数
+                        <pre><code># Python のみ（デフォルト引数は変換対象外）
 def introduce(name, age=20, city="東京"):
     return name + "です。" + str(age) + "歳、" + city + "在住です。"
 
@@ -209,7 +209,8 @@ print(introduce("山田", 30, "大阪"))</code></pre>
                 <div class="feature-item">
                     <h3>🔤 読みやすい構文</h3>
                     <p>インデント（字下げ）でブロックを表現し、自然な英語に近い構文で書けます。</p>
-                    <pre><code>if age >= 18:
+                    <pre><code>age = 18
+if age >= 18:
     print("成人です")
 else:
     print("未成年です")</code></pre>
@@ -218,7 +219,8 @@ else:
                 <div class="feature-item">
                     <h3>📚 豊富な標準ライブラリ</h3>
                     <p>ファイル操作、数学計算、ネットワーク通信など、多くの機能が標準で利用できます。</p>
-                    <pre><code>import math
+                    <pre><code># Python のみ（このモジュールは変換対象外）
+import math
 import datetime
 
 # 数学関数

@@ -30,12 +30,8 @@ window.addEventListener('load', async function() {
         // Initialize UI
         console.log('Setting up editors and event listeners...');
         uiManager.initializeEditors();
-        uiManager.pythonEditor.on('change', () => {
-            clearConversionFeedback();
-            if (flowchartGenerator) flowchartGenerator.clearFlowchart();
-        });
-        uiManager.commonTestEditor.on('change', clearConversionFeedback);
         uiManager.setupComparison();
+        setupWorkspacePrint(uiManager);
         await uiManager.initializeSamples();
         uiManager.setupEventListeners();
 
@@ -64,18 +60,6 @@ window.addEventListener('load', async function() {
  * Global functions kept for simple integrations and backwards compatibility.
  */
 
-function clearConversionFeedback() {
-    const status = document.getElementById('conversionStatus');
-    status.textContent = '';
-    status.classList.remove('conversion-error');
-    const undo = document.getElementById('conversionUndo');
-    undo.hidden = true;
-    undo.onclick = null;
-    const jump = document.getElementById('problemJump');
-    jump.hidden = true;
-    jump.onclick = null;
-}
-
 function convertPythonToCommon() {
     return convertEditor(true);
 }
@@ -100,7 +84,6 @@ async function convertEditor(fromPython) {
         converted = converter.convert(code, fromPython, {complete: true});
         if (!converter.linePairs.length) throw new Error('変換できる行がありません。');
     } catch (error) {
-        clearConversionFeedback();
         uiManager.showProblem(source, error, '変換');
         return;
     }
@@ -108,21 +91,26 @@ async function convertEditor(fromPython) {
     // The target cursor moves to the end on replacement. Keep the highlighted pair on a return trip.
     const side = fromPython ? 0 : 1;
     const sourceLine = uiManager.linePairs[uiManager.pairIndex]?.[side] ?? source.getCursor().line;
-    clearConversionFeedback();
+    const previousPair = uiManager.validDrafts;
+    const wasLinked = uiManager.linePairs.length > 0;
     if (converted !== original) {
         target.replaceRange(converted, {line: 0, ch: 0}, {line: target.lastLine(), ch: null}, 'convert');
-        if (original.trim()) {
-            undo.hidden = false;
-            undo.onclick = () => {
-                target.setValue(original);
-                status.textContent = '変換前に戻しました';
-                if (flowchartGenerator) flowchartGenerator.generateFlowchart(uiManager.getPythonCode());
-                target.focus();
-            };
-        }
     }
     const initial = converter.linePairs.findIndex(pair => pair[side] === sourceLine);
     uiManager.linkLines(converter.linePairs, initial);
+    if (converted !== original && original.trim()) {
+        undo.hidden = false;
+        undo.onclick = () => {
+            target.setValue(original);
+            uiManager.validDrafts = previousPair;
+            if (wasLinked) {
+                uiManager.restorePair(previousPair);
+            } else {
+                status.textContent = '変換前の原稿に戻しました。左右は未変換です。';
+            }
+            target.focus();
+        };
+    }
     status.textContent = fromPython ? '共通表記に変換済み' : 'Python に変換済み';
     if (converter.notes.length) {
         status.textContent += '。' + converter.notes.map(note => note.line + '行目は' + note.text).join(' ');
@@ -159,20 +147,24 @@ async function runCode() {
         runButton.textContent = '実行中';
     }
 
+    const revision = uiManager.revision;
     try {
         uiManager.clearExecutionLine();
+        const unlinked = !uiManager.linePairs.length && uiManager.getCommonTestCode().trim();
+        document.querySelector('.bottom-right .panel-title').textContent = unlinked ? '実行結果（Python のみ）' : '実行結果';
         // Always run Python code using Pyodide
         const pythonCode = uiManager.getPythonCode();
         if (!pythonCode.trim()) {
             outputDiv.textContent = 'Python を入力するか、共通表記から「Python へ」で変換してください。';
             return;
         }
-        await executor.runPythonCode(pythonCode);
-        if (uiManager.getPythonCode() !== pythonCode) uiManager.clearOutput();
+        await executor.runPythonCode(pythonCode, () => revision === uiManager.revision);
+        if (revision !== uiManager.revision) uiManager.clearOutput();
         else if (window.matchMedia('(max-width: 768px)').matches) {
             outputDiv.closest('.panel').scrollIntoView({block: 'center'});
         }
     } catch (error) {
+        if (revision !== uiManager.revision) return;
         console.error('Execution failed:', error);
         outputDiv.textContent = 'エラー: ' + error.message;
         alert('実行に失敗しました: ' + error.message);

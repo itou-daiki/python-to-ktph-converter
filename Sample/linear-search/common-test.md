@@ -10,7 +10,7 @@ target = 【外部からの入力】
 position = -1
 
 i を 0 から 要素数(Data)-1 まで 1 ずつ増やしながら繰り返す:
-｜ 表示する("添字 ", i, " → ", Data[i])
+｜ 表示する(i + 1, "回目　添字 ", i, " → ", Data[i])
 ｜ もし Data[i] == target ならば:
 ｜ ｜ position = i
 ⎿ ⎿ break

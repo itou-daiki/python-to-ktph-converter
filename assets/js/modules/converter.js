@@ -1,10 +1,10 @@
 /** Line-oriented classroom subset. Protect quoted text before recognizing syntax. */
 class Converter {
-    static scan(line) {
+    static scan(line, common = false) {
         const strings = [];
         let code = '';
         let i = 0;
-        while (i < line.length && line[i] !== '#') {
+        while (i < line.length && line[i] !== '#' && !(common && line[i] === '＃')) {
             const quote = line[i];
             if (quote !== '"' && quote !== "'") {
                 if (quote === '\uE000') throw new Error('特殊文字を取り除いてください。');
@@ -23,8 +23,15 @@ class Converter {
             strings.push(line.slice(start, ++i));
             code += '\uE000' + (strings.length - 1) + '\uE001';
         }
+        if (common) {
+            // Fold only code characters. NFKC over a whole line would change the data being printed.
+            if (/[＂＇“”‘’]/.test(code)) throw new Error('文字列は半角の " または \' で囲んでください。');
+            const symbols = {'≠': '!=', '≥': '>=', '≧': '>=', '≤': '<=', '≦': '<=', '−': '-', '　': ' '};
+            code = code.replace(/[！-～]/g, ch => /[｜％]/.test(ch) ? ch : String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+                .replace(/[≠≥≧≤≦−　]/g, ch => symbols[ch]);
+        }
         const restore = text => text.replace(/\uE000(\d+)\uE001/g, (_, n) => strings[n]);
-        return {code, comment: line.slice(i), restore, strings};
+        return {code, comment: line.slice(i).replace(/^＃/, '#'), restore, strings};
     }
 
     // Split at one nesting level only. Quoted text has already been set aside.
@@ -74,6 +81,7 @@ class Converter {
                     throw new Error('添字を確認してください。Python の二次元配列は a[i][j] と書きます。');
                 }
                 result += '][';
+                while (/\s/.test(text[i + 1])) i++;
             } else if (parent?.index && ch === ':') {
                 throw new Error('スライスには未対応です。添字を1つずつ指定してください。');
             } else {
@@ -104,13 +112,19 @@ class Converter {
 
     convert(source, toExam, {complete = false} = {}) {
         const rows = source.split(/\r?\n/).map((line, i) => this.atLine(i + 1, () => {
-            const body = toExam ? line : line.replace(/^\s*\(\s*\d+\s*\)\s*/, '');
-            const prefix = body.match(toExam ? /^\s*/ : /^[｜⎿│└\s]*/)[0];
-            const row = Converter.scan(body.slice(prefix.length));
-            row.code = row.code.trim();
+            const row = Converter.scan(line, !toExam);
+            const body = toExam ? row.code : row.code.replace(/^\s*\(\s*\d+\s*\)\s*/, '');
+            const prefix = body.match(toExam ? /^[ \t]*/ : /^[｜⎿│└\s]*/)[0];
+            if (toExam && /[^\x00-\x7F\uE000\uE001]/.test(body)) {
+                throw new Error('Python の名前や記号は半角で書いてください。全角の表記は共通表記側から変換できます。');
+            }
+            row.code = body.slice(prefix.length).trim();
             row.number = i + 1;
             row.symbols = prefix.replace(/\s/g, '').replace(/│/g, '｜').replace(/└/g, '⎿');
             row.indent = toExam ? prefix.replace(/\t/g, '        ').length : row.symbols.length;
+            if (!row.code && row.comment) {
+                row.comment = (row.symbols ? '    '.repeat(row.indent) : prefix) + row.comment;
+            }
             return row;
         }));
         const statements = rows.filter(row => row.code);
@@ -189,8 +203,13 @@ class Converter {
         if (/^return\b/.test(py) && !headers.some(h => /^def\b/.test(h))) {
             throw new Error('関数の中に書いてください。');
         }
-        if (/^(?:if|elif|while)\b/.test(py) && /(^|[^<>=!])=(?!=)/.test(py)) {
-            throw new Error('等しいかを比べるときは == を使ってください。');
+        if (/^(?:if|elif|while)\b/.test(py)) {
+            if (/===|!==|&&|\|\||(?:\b(?:and|or|not)|[=<>!+\-*/%])\s*(?:\)|:)/.test(py)) {
+                throw new Error('条件式を確認してください。比較には == や !=、条件の組み合わせには and、or、not を使います。');
+            }
+            if (/(^|[^<>=!])=(?!=)/.test(py)) {
+                throw new Error('等しいかを比べるときは == を使ってください。');
+            }
         }
     }
 

@@ -1,0 +1,87 @@
+#printWorkspace { display: none; }
+
+@media print {
+    @page { size: A4; margin: 13mm 11mm; }
+
+    body, body.panel-expanded-open {
+        background: white;
+        color: #14283a;
+        overflow: visible;
+        font-size: 10pt;
+    }
+
+    body.panel-expanded-open::before,
+    body > :not(#printWorkspace):not(.container),
+    body:not(.print-chart) > .container,
+    .container > :not(.main-content),
+    .main-content > :not(.bottom-left),
+    .bottom-left .flowchart-toolbar {
+        display: none !important;
+    }
+
+    #printWorkspace { display: block; }
+    #printWorkspace h1 { font-size: 15pt; margin: 0 0 4mm; }
+    #printWorkspace p { margin: 3mm 0; }
+    #printWorkspace h2 { font-size: 11pt; margin: 5mm 0 2mm; break-after: avoid; }
+    #printWorkspace table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        margin-top: 3mm;
+    }
+    #printWorkspace tr { break-inside: avoid; }
+    #printWorkspace th {
+        text-align: left;
+        padding: 2mm 1mm;
+        border-block: 1pt solid #355667;
+    }
+    #printWorkspace td {
+        position: relative;
+        border-bottom: .4pt solid #d1dce1;
+        padding: 1mm 1mm 1mm 10mm;
+        vertical-align: top;
+    }
+    #printWorkspace td + td, #printWorkspace th + th { border-left: .6pt solid #92aab3; }
+    #printWorkspace span {
+        position: absolute;
+        left: 0;
+        width: 8mm;
+        text-align: right;
+        color: #486375;
+        font: 8pt/1.65 monospace;
+    }
+    #printWorkspace code, #printWorkspace pre {
+        display: block;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        min-height: 1.45em;
+        font: 9pt/1.45 Menlo, Consolas, monospace;
+        tab-size: 4;
+    }
+    #printWorkspace pre { border-left: 2pt solid #187563; padding-left: 3mm; }
+
+    /* Print the live SVG at page scale, independently of the editor zoom and scroll position. */
+    .print-chart > .container { break-before: page; }
+    .print-chart .container, .print-chart .main-content,
+    .print-chart .panel.bottom-left, .print-chart #flowchart,
+    .print-chart #flowchart .flowchart-viewport, .print-chart #flowchart .flowchart-canvas,
+    .print-chart #flowchart .flowchart-diagram {
+        position: static;
+        display: block;
+        padding: 0;
+        margin: 0;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0;
+        overflow: visible;
+        border: 0;
+        box-shadow: none;
+        background: white;
+    }
+    .print-chart #flowchart svg {
+        width: 100% !important;
+        height: 248mm !important;
+        transform: none !important;
+        print-color-adjust: exact;
+    }
+}

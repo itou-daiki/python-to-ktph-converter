@@ -285,6 +285,17 @@
     font-size: 18px;
 }
 
+.algorithm-item p {
+    margin: 0 0 14px;
+    line-height: 1.7;
+}
+
+.detail-section pre, .detail-section pre code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 4;
+}
+
 .algorithm-item pre {
     background: #2d3748;
     color: #e2e8f0;
@@ -546,6 +557,10 @@
 }
 
 @media (max-width: 480px) {
+    .detail-container { padding: 10px; }
+    .detail-section { padding: 12px; }
+    .algorithm-item, .syntax-item, .feature-item { padding: 10px; }
+
     .detail-section h2 {
         font-size: 20px;
     }

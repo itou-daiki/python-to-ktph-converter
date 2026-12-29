@@ -37,7 +37,11 @@ Python と日本の共通テスト用プログラム表記を相互に変換し�
 6. 共通テスト側で編集したときは「Python へ」で反映し、「Pythonを実行」で Python 側の内容をブラウザ内で実行します。実行ごとに変数は初期化されます。
 7. 「URL生成」で両原稿を含む URL を生成します。実行結果と実行時の入力は含みません。URL を知っている人はコードを読めるため、個人情報は書かないでください。「PythonTutor」は Python 側を外部サイトで開くための URL を作ります。
 
-編集すると行の対応表示と古い生成 URL が消え、Python 側を編集すると実行結果と図も消えます。変換できない行は「その行を直す」で移動できます。変換が中止されたときは両原稿を保持します。変換で置き換えた原稿は、次の編集前に「変換を戻す」で復元できます。
+左右どちらを編集しても、行の対応表示、生成 URL、実行結果と図が消えます。両原稿が未変換のまま実行すると、Python 側だけの結果だと分かる見出しが付きます。通常の編集時は Esc でその欄の変換ボタンへ移動できます。
+
+変換できない行は「その行を直す」で移動できます。中止時には両原稿が残ります。同じページに直前の対応済みの原稿があれば、「直前の両原稿を見る」で確認し、編集する前に「編集中の原稿に戻る」で戻れます。変換で置き換えた原稿は、次の編集前に「変換を戻す」で復元できます。共有 URL に以前の版は含まれません。
+
+ブラウザで印刷すると、スクロール範囲外も含む両原稿と現在の実行結果を印刷できます。対応を確認できた場合は左右に並べ、未確認の場合は原稿を分けます。大きな図は画面の「PNG」で保存してください。
 
 ## 教材サンプル
 
@@ -168,6 +172,7 @@ node --check assets/js/app.js
 node --check assets/js/modules/converter.js
 node --check assets/js/modules/executor.js
 node --check assets/js/modules/flowchart.js
+node --check assets/js/modules/print.js
 node --check assets/js/modules/ui.js
 node --test tests/*.cjs
 ```
@@ -179,6 +184,8 @@ node --test tests/*.cjs
 ```bash
 PORT=8765 node tests/browser/classroom.cjs
 PORT=8765 ENGINE=webkit node tests/browser/classroom.cjs
+PORT=8765 node tests/browser/drafts.cjs
+PORT=8765 ENGINE=webkit node tests/browser/drafts.cjs
 ```
 
 ## GitHub Pages

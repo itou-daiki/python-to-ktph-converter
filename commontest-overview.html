@@ -8,7 +8,7 @@
     
     <!-- Custom CSS -->
     <link rel="stylesheet" href="assets/css/main.css?v=20260711-classroom-a11y">
-    <link rel="stylesheet" href="assets/css/detail-pages.css?v=20260711-classroom-a11y">
+    <link rel="stylesheet" href="assets/css/detail-pages.css?v=20261230-drafts">
 </head>
 <body>
     <!-- Header -->
@@ -29,7 +29,7 @@
             <h2>📚 共通テスト用プログラム表記とは</h2>
             <div class="content-grid">
                 <div class="text-content">
-                    <p>共通テスト用プログラム表記は、大学入学共通テストの「情報」科目で使用される擬似言語です。</p>
+                    <p>問題文に指定があるときは、その指示を優先します。以下の例は共通表記の欄に貼り付けて「Python へ」で変換できます。</p>
                     <ul>
                         <li><strong>日本語ベース</strong>：日本語のキーワードを使用</li>
                         <li><strong>教育用設計</strong>：プログラミング的思考の理解を重視</li>
@@ -39,15 +39,15 @@
                 </div>
                 <div class="code-example">
                     <h4>基本的な共通テスト表記</h4>
-                    <pre><code>// Hello Worldプログラム
+                    <pre><code># Hello Worldプログラム
 表示する("Hello, World!")
 
-// 変数と計算
+# 変数と計算
 namae = "共通テスト"
 nensu = 5
-表示する(namae + "は" + nensu + "年目です")
+表示する(namae, "は", nensu, "年目です")
 
-// 配列操作
+# 配列操作
 Suuchiretsu = [1, 2, 3, 4, 5]
 i を 0 から 4 まで 1 ずつ増やしながら繰り返す:
 ⎿  表示する(Suuchiretsu[i] * 2)</code></pre>
@@ -64,44 +64,44 @@ i を 0 から 4 まで 1 ずつ増やしながら繰り返す:
                 <div class="syntax-examples">
                     <div class="syntax-item">
                         <h4>数値</h4>
-                        <pre><code>// 整数
+                        <pre><code># 整数
 nenrei = 25
 kosu = -10
 
-// 小数
+# 小数
 kakaku = 99.99
 kion = -15.5
 
-// 計算
+# 計算
 kekka = nenrei + 5
 goukei = kakaku * 0.8</code></pre>
                     </div>
                     
                     <div class="syntax-item">
                         <h4>文字列</h4>
-                        <pre><code>// 文字列定義
+                        <pre><code># 文字列定義
 namae = "山田太郎"
 message = "今日は良い天気です"
 
-// 文字列結合
+# 文字列結合
 shimei = "姓: " + "田中" + ", 名: " + "花子"
 
-// 文字列と数値の組み合わせ
+# 文字列と数値の組み合わせ
 nenrei = 20
-aisatsu = "私は" + nenrei + "歳です"</code></pre>
+aisatsu = "私は" + 文字列(nenrei) + "歳です"</code></pre>
                     </div>
 
                     <div class="syntax-item">
                         <h4>配列</h4>
-                        <pre><code>// 配列作成
+                        <pre><code># 配列作成
 Kudamono = ["りんご", "バナナ", "オレンジ"]
 Suuchi = [1, 2, 3, 4, 5]
 
-// 要素へのアクセス
-saisho_no_kudamono = Kudamono[0]  // "りんご"
-saigo_no_suuchi = Suuchi[4]  // 5
+# 要素へのアクセス
+saisho_no_kudamono = Kudamono[0]  # "りんご"
+saigo_no_suuchi = Suuchi[4]  # 5
 
-// 要素数の取得
+# 要素数の取得
 kudamono_no_kosu = 要素数(Kudamono)</code></pre>
                     </div>
                 </div>
@@ -112,7 +112,7 @@ kudamono_no_kosu = 要素数(Kudamono)</code></pre>
                 <div class="syntax-examples">
                     <div class="syntax-item">
                         <h4>条件分岐</h4>
-                        <pre><code>// 基本的なif文
+                        <pre><code># 基本的なif文
 tensuu = 85
 
 もし tensuu >= 90 ならば:
@@ -122,7 +122,7 @@ tensuu = 85
 そうでなければ:
 ⎿  表示する("頑張りましょう")
 
-// 複数条件
+# 複数条件
 nenrei = 18
 menkyo = True
 
@@ -132,32 +132,32 @@ menkyo = True
 
                     <div class="syntax-item">
                         <h4>繰り返し（for文）</h4>
-                        <pre><code>// 基本的な繰り返し
+                        <pre><code># 基本的な繰り返し
 i を 0 から 4 まで 1 ずつ増やしながら繰り返す:
-⎿  表示する("回数: " + i)
+⎿  表示する(i + 1, "回目　添字 ", i)
 
-// 配列の要素を順番に処理
+# 配列の要素を順番に処理
 Kudamono = ["りんご", "バナナ", "オレンジ"]
 i を 0 から 要素数(Kudamono)-1 まで 1 ずつ増やしながら繰り返す:
 ⎿  表示する("果物: " + Kudamono[i])
 
-// ステップを指定した繰り返し
+# ステップを指定した繰り返し
 i を 0 から 10 まで 2 ずつ増やしながら繰り返す:
-⎿  表示する("偶数: " + i)</code></pre>
+⎿  表示する("偶数: ", i)</code></pre>
                     </div>
 
                     <div class="syntax-item">
                         <h4>繰り返し（while文）</h4>
-                        <pre><code>// while文の基本
+                        <pre><code># while文の基本
 count = 0
 count < 5 の間繰り返す:
-｜  表示する("カウント: " + count)
+｜  表示する("カウント: ", count)
 ⎿  count = count + 1
 
-// 条件による終了
+# 条件による終了
 nyuuryoku_chi = ""
 nyuuryoku_chi != "終了" の間繰り返す:
-｜  nyuuryoku_chi = 【外部からの入力】
+｜  nyuuryoku_chi = 【文字列の入力】
 ⎿  表示する("入力: " + nyuuryoku_chi)</code></pre>
                     </div>
                 </div>
@@ -168,16 +168,16 @@ nyuuryoku_chi != "終了" の間繰り返す:
                 <div class="syntax-examples">
                     <div class="syntax-item">
                         <h4>関数の定義と呼び出し</h4>
-                        <pre><code>// 基本的な関数
+                        <pre><code># 基本的な関数
 関数 aisatsu(namae):
 ｜  kekka = "こんにちは、" + namae + "さん"
 ⎿  kekka を返す
 
-// 関数の呼び出し
+# 関数の呼び出し
 message = aisatsu("太郎")
 表示する(message)
 
-// 複数の引数を持つ関数
+# 複数の引数を持つ関数
 関数 menseki_keisan(haba, takasa):
 ｜  menseki = haba * takasa
 ⎿  menseki を返す
@@ -187,19 +187,23 @@ kekka = menseki_keisan(5, 3)</code></pre>
 
                     <div class="syntax-item">
                         <h4>関数の活用例</h4>
-                        <pre><code>// 最大値を求める関数
+                        <pre><code># 最大値を求める関数
 関数 saidaichi(a, b):
 ｜  もし a > b ならば:
 ｜  ｜  aを返す
 ｜  そうでなければ:
 ⎿  ⎿  bを返す
 
-// 配列の合計を求める関数
+# 配列の合計を求める関数
 関数 goukei(Hairetsu):
 ｜  souwa = 0
 ｜  i を 0 から 要素数(Hairetsu)-1 まで 1 ずつ増やしながら繰り返す:
-｜  ｜  souwa = souwa + Hairetsu[i]
-⎿  souwa を返す</code></pre>
+｜  ⎿  souwa = souwa + Hairetsu[i]
+⎿  souwa を返す
+
+Data = [4, 7, 2]
+表示する(saidaichi(4, 7))
+表示する(goukei(Data))</code></pre>
                     </div>
                 </div>
             </div>
@@ -213,50 +217,55 @@ kekka = menseki_keisan(5, 3)</code></pre>
                 <div class="feature-item">
                     <h3>🔤 制御記号</h3>
                     <p>ブロック構造を示すために特別な記号を使用します。</p>
-                    <pre><code>もし 条件 ならば:
-｜  処理1
-｜  処理2
-⎿  処理3  // ブロックの最後</code></pre>
+                    <pre><code>x = 3
+もし x > 0 ならば:
+｜  y = x * 2
+⎿  表示する(y)  # この段の最後</code></pre>
                     <p><strong>｜</strong>：ブロック内の処理<br>
                     <strong>⎿</strong>：ブロックの最後の処理</p>
                 </div>
 
                 <div class="feature-item">
                     <h3>📥 外部入力</h3>
-                    <p>ユーザーからの入力は特別な記法で表現します。</p>
-                    <pre><code>// 外部からの入力
-namae = 【外部からの入力】
+                    <p>この教材では「外部からの入力」を整数として扱います。名前や先頭の 0 を残したい番号には教材独自の「文字列の入力」を使います。</p>
+                    <pre><code># 外部からの入力
+namae = 【文字列の入力】
 nenrei = 【外部からの入力】
 
-// 入力の利用
+# 入力の利用
 表示する("名前: " + namae)
-表示する("年齢: " + nenrei)</code></pre>
+表示する("年齢: ", nenrei)</code></pre>
                 </div>
 
                 <div class="feature-item">
                     <h3>🔢 演算子</h3>
                     <p>数学的な演算には特別な記号を使用します。</p>
-                    <pre><code>// 基本演算子
+                    <pre><code># 基本演算子
+a = 17
+b = 5
 tashizan = a + b
-hikizan = a - b  
+hikizan = a - b
 kakezan = a * b
-warizan = a ÷ b      // 整数除算
-amari = a ％ b       // 剰余演算
-bekijou = a ** b</code></pre>
+warizan = a ÷ b      # 整数除算
+amari = a ％ b       # 剰余演算
+bekijou = a ** b
+表示する("商 ", warizan, "　余り ", amari)</code></pre>
                 </div>
 
                 <div class="feature-item">
                     <h3>🔧 組み込み関数</h3>
                     <p>よく使用される処理は組み込み関数として提供されます。</p>
-                    <pre><code>// 組み込み関数の例
+                    <pre><code># 組み込み関数の例
+Hairetsu = [8, 3, 6]
+mojiretsu = "12"
 nagasa = 要素数(Hairetsu)
 suuchi = 整数(mojiretsu)
 moji = 文字列(suuchi)
 ransuu = 乱数()
 
-// 表示関数
+# 表示関数
 表示する("Hello, World!")
-表示する(hensuu_mei)</code></pre>
+表示する("要素数 ", nagasa, "　文字列 ", moji)</code></pre>
                 </div>
             </div>
         </section>
@@ -285,11 +294,11 @@ ransuu = 乱数()
                             <tr>
                                 <td><code>int(input())</code></td>
                                 <td><code>【外部からの入力】</code></td>
-                                <td>外部からの数値入力</td>
+                                <td>整数の入力（教材の設定）</td>
                             </tr>
                             <tr>
                                 <td><code>len(array)</code></td>
-                                <td><code>要素数(array)</code></td>
+                                <td><code>要素数(Array)</code></td>
                                 <td>配列の要素数取得</td>
                             </tr>
                             <tr>
@@ -305,7 +314,7 @@ ransuu = 乱数()
                             <tr>
                                 <td><code>a, b = 100, 200</code></td>
                                 <td><code>a = 100, b = 200</code></td>
-                                <td>複数変数への同時代入</td>
+                                <td>独立した値の代入</td>
                             </tr>
                         </tbody>
                     </table>
@@ -407,18 +416,20 @@ ransuu = 乱数()
             <div class="algorithm-examples">
                 <div class="algorithm-item">
                     <h3>線形探索</h3>
-                    <pre><code>Data = [2, 3, 4, 10, 40]
+                    <p>添字は 0 から始まります。4 と 10 を別々に探し、比較した回数と添字を確かめます。ここでは途中で抜ける処理を Python と同じ break で表します。</p>
+                    <pre><code># 4 が二つあります。最初の一致で終了します。
+Data = [2, 3, 4, 4, 40]
 tansaku_chi = 【外部からの入力】
 mitsukatta = False
 
 i を 0 から 要素数(Data)-1 まで 1 ずつ増やしながら繰り返す:
 ｜  もし Data[i] == tansaku_chi ならば:
-｜  ｜  表示する("値 " + tansaku_chi + " は位置 " + i + " にあります")
+｜  ｜  表示する(i + 1, "回目　添字 ", i, " で見つかりました")
 ｜  ｜  mitsukatta = True
-⎿  ⎿  繰り返しを抜ける
+⎿  ⎿  break
 
 もし mitsukatta == False ならば:
-⎿  表示する("値 " + tansaku_chi + " は見つかりませんでした")</code></pre>
+⎿  表示する(要素数(Data), "回調べましたが見つかりませんでした")</code></pre>
                 </div>
 
                 <div class="algorithm-item">
@@ -430,11 +441,11 @@ n = 要素数(Data)
 i を 0 から n-1 まで 1 ずつ増やしながら繰り返す:
 ⎿  表示する(Data[i])
 
-// バブルソート実行
+# バブルソート実行
 i を 0 から n-1 まで 1 ずつ増やしながら繰り返す:
 ｜  j を 0 から n-i-2 まで 1 ずつ増やしながら繰り返す:
 ｜  ｜  もし Data[j] > Data[j+1] ならば:
-｜  ｜  ｜  // 要素を交換
+｜  ｜  ｜  # 要素を交換
 ｜  ｜  ｜  ichiji = Data[j]
 ｜  ｜  ｜  Data[j] = Data[j+1]
 ⎿  ⎿  ⎿  Data[j+1] = ichiji
@@ -446,6 +457,7 @@ i を 0 から n-1 まで 1 ずつ増やしながら繰り返す:
 
                 <div class="algorithm-item">
                     <h3>二分探索</h3>
+                    <p>昇順の配列を使います。先頭の 3 の添字は 0、末尾の 97 の添字は 9 です。</p>
                     <pre><code>Data = [3, 18, 29, 33, 48, 52, 62, 77, 89, 97]
 kosu = 要素数(Data)
 表示する("0～99の数字を入力してください")
@@ -457,7 +469,7 @@ shuuryou = False
 hidari <= migi and shuuryou == False の間繰り返す:
 ｜  chuuou = (hidari + migi) ÷ 2
 ｜  もし Data[chuuou] == chi ならば:
-｜  ｜  表示する(chi + "は" + chuuou + "番目にありました")
+｜  ｜  表示する(chi, "は添字", chuuou, "にありました")
 ｜  ｜  shuuryou = True
 ｜  そうでなくもし Data[chuuou] < chi ならば:
 ｜  ｜  hidari = chuuou + 1
@@ -465,7 +477,7 @@ hidari <= migi and shuuryou == False の間繰り返す:
 ⎿  ⎿  migi = chuuou - 1
 
 もし shuuryou == False ならば:
-⎿  表示する(chi + "は見つかりませんでした")</code></pre>
+⎿  表示する(chi, "は見つかりませんでした")</code></pre>
                 </div>
             </div>
         </section>

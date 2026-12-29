@@ -13,13 +13,14 @@
     
     <!-- Custom CSS -->
     <link rel="stylesheet" href="assets/css/main.css?v=20260711-samples-20">
-    <link rel="stylesheet" href="assets/css/components.css?v=20260711-classroom-a11y">
+    <link rel="stylesheet" href="assets/css/components.css?v=20261230-drafts">
     <link rel="stylesheet" href="assets/css/layout.css?v=20261230-range">
     <link rel="stylesheet" href="assets/css/editor.css?v=20261229-compare">
     <link rel="stylesheet" href="assets/css/modal.css?v=20260711-classroom">
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261229-compare">
     <link rel="stylesheet" href="assets/css/commontest-highlight.css?v=20260711-classroom-a11y">
     <link rel="stylesheet" href="assets/css/info-sections.css?v=20260711-css-cleanup">
+    <link rel="stylesheet" href="assets/css/print.css?v=20261230-drafts">
     
     <!-- External JavaScript Libraries -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
@@ -78,7 +79,7 @@
                             <button class="content-zoom-button" type="button" data-content-kind="python" data-content-zoom-action="increase" title="Pythonの文字を拡大" aria-label="Pythonの文字を拡大">＋</button>
                         </div>
                         <button class="format-button python-format-button" type="button" title="Pythonコードを整形">整形</button>
-                        <button class="copy-button python-copy-button" type="button" title="Pythonコードをコピー" aria-label="Pythonコードをコピー">📋</button>
+                        <button class="copy-button python-copy-button" type="button" title="Pythonコードをコピー" aria-label="Pythonコードをコピー">コピー</button>
                         <button class="panel-action-button panel-expand-button" type="button" data-panel-kind="python" title="Pythonエディタの編集領域を拡大" aria-label="Pythonエディタの編集領域を拡大" aria-pressed="false">⤢</button>
                     </div>
                 </div>
@@ -118,7 +119,7 @@
                             <button class="content-zoom-button" type="button" data-content-kind="commontest" data-content-zoom-action="increase" title="共通テスト用プログラム表記の文字を拡大" aria-label="共通テスト用プログラム表記の文字を拡大">＋</button>
                         </div>
                         <button class="format-button common-format-button" type="button" title="共通テスト用プログラム表記を整形">整形</button>
-                        <button class="copy-button common-copy-button" type="button" title="共通テスト用プログラム表記をコピー" aria-label="共通テスト用プログラム表記をコピー">📋</button>
+                        <button class="copy-button common-copy-button" type="button" title="共通テスト用プログラム表記をコピー" aria-label="共通テスト用プログラム表記をコピー">コピー</button>
                         <button class="panel-action-button panel-expand-button" type="button" data-panel-kind="commontest" title="共通テスト用プログラム表記エディタの編集領域を拡大" aria-label="共通テスト用プログラム表記エディタの編集領域を拡大" aria-pressed="false">⤢</button>
                     </div>
                 </div>
@@ -183,7 +184,7 @@
                     <div class="note-item">
                         <h4>記号は半角で入力</h4>
                         <p><code>= : ( ) [ ] { }</code><br><code> + - * / % </code><br><code>== != < > <= >=</code><br>
-                        全角文字を使うとエラーになります</p>
+                        Python の記号は半角にします。文字列やコメントには全角文字も使えます。</p>
                     </div>
                     <div class="note-item">
                         <h4>文字列は「'」や「"」で囲う</h4>
@@ -191,9 +192,8 @@
                         全角の記号<code>’</code>、<code>”</code>はエラーになります</p>
                     </div>
                     <div class="note-item">
-                        <h4>インデントは「タブ」</h4>
-                        <p><strong>タブ</strong>や<strong>半角スペース4つ</strong>でインデント<br>
-                        <code>if</code>文、<code>for</code>文、<code>def</code>文の中身は必ずインデントが必要です</p>
+                        <h4>同じ段の字下げをそろえる</h4>
+                        <p><code>if</code>、<code>for</code>、<code>def</code> の中は半角スペース4つ分字下げします。Tab キーでも入力できます。</p>
                     </div>
                     <div class="note-item">
                         <h4>コロン（:）を忘れずに</h4>
@@ -239,6 +239,7 @@
                                 <tr><td><code>if x < 5:</code></td><td><code>もし x < 5 ならば:</code></td></tr>
                                 <tr><td><code>elif x == 10:</code></td><td><code>そうでなくもし x == 10 ならば:</code></td></tr>
                                 <tr><td><code>else:</code></td><td><code>そうでなければ:</code></td></tr>
+                                <tr><td><code>if x &gt; 0 and y != 0:</code></td><td><code>もし x &gt; 0 and y != 0 ならば:</code></td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -301,17 +302,17 @@
             <div class="footer-links">
                 <h3>詳細情報</h3>
                 <div class="detail-links">
-                    <a href="python-overview.html" class="detail-link">
+                    <a href="python-overview.html" class="detail-link" target="_blank" rel="noopener">
                         <span class="link-icon">🐍</span>
                         <div class="link-content">
-                            <strong>Pythonの概要</strong>
+                            <strong>Pythonの概要（別タブ）</strong>
                             <small>Python言語の基本構文と特徴について</small>
                         </div>
                     </a>
-                    <a href="commontest-overview.html" class="detail-link">
+                    <a href="commontest-overview.html" class="detail-link" target="_blank" rel="noopener">
                         <span class="link-icon">📚</span>
                         <div class="link-content">
-                            <strong>共通テスト用プログラム表記の概要</strong>
+                            <strong>共通テスト用プログラム表記の概要（別タブ）</strong>
                             <small>大学入学共通テストで使用されるプログラム表記について</small>
                         </div>
                     </a>
@@ -325,11 +326,12 @@
     </footer>
 
     <!-- JavaScript Modules -->
-    <script src="assets/js/modules/commontest-mode.js?v=20261229-compare"></script>
-    <script src="assets/js/modules/converter.js?v=20261230-range"></script>
-    <script src="assets/js/modules/executor.js?v=20261229-compare"></script>
-    <script src="assets/js/modules/flowchart.js?v=20261230-range"></script>
-    <script src="assets/js/modules/ui.js?v=20261230-range"></script>
-    <script src="assets/js/app.js?v=20261230-range"></script>
+    <script src="assets/js/modules/commontest-mode.js?v=20261230-drafts"></script>
+    <script src="assets/js/modules/converter.js?v=20261230-drafts"></script>
+    <script src="assets/js/modules/executor.js?v=20261230-drafts"></script>
+    <script src="assets/js/modules/flowchart.js?v=20261230-drafts"></script>
+    <script src="assets/js/modules/ui.js?v=20261230-drafts"></script>
+    <script src="assets/js/modules/print.js?v=20261230-drafts"></script>
+    <script src="assets/js/app.js?v=20261230-drafts"></script>
 </body>
 </html>

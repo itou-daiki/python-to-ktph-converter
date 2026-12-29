@@ -10,7 +10,7 @@ target = int(input("探す値を入力してください: "))
 position = -1
 
 for i in range(len(data)):
-    print("添字", i, "→", data[i])
+    print(i + 1, "回目　添字 ", i, " → ", data[i], sep="")
     if data[i] == target:
         position = i
         break

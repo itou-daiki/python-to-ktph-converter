@@ -146,7 +146,7 @@
       "difficulty": "標準",
       "learningPoints": ["探索", "番兵値", "break"],
       "tryInput": "まず8、もう一度実行して7",
-      "checkpoint": "最後に調べた添字はそれぞれいくつ？"
+      "checkpoint": "何回目で止まり、そのときの添字はいくつ？"
     },
     {
       "id": "binary-search",

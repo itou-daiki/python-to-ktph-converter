@@ -24,7 +24,7 @@ class FlowchartGenerator {
                     curve: 'linear',
                     padding: 18,
                     nodeSpacing: 44,
-                    rankSpacing: 58
+                    rankSpacing: 38
                 },
                 fontFamily: 'arial',
                 themeCSS: '.edgeLabel text { paint-order: stroke; stroke: #f7f9fc; stroke-width: 4px; stroke-linejoin: round; }',
@@ -35,7 +35,7 @@ class FlowchartGenerator {
                     lineColor: '#2f73d4',
                     edgeLabelBackground: '#f7f9fc',
                     fontFamily: 'arial',
-                    fontSize: '12px'
+                    fontSize: '13px'
                 },
                 gantt: {
                     useMaxWidth: false
@@ -595,7 +595,7 @@ class FlowchartGenerator {
     }
 
     normalizeFlowchartLabel(label) {
-        return label.replace(/\s+/g, ' ').trim();
+        return label.trim();
     }
 
     wrapDecisionLabel(label, maxLineLength = 18) {
@@ -667,7 +667,15 @@ class FlowchartGenerator {
         
         // Keep a complete assignment, including subscripts and expressions around input.
         const {code, restore} = window.Converter.scan(converted);
-        const text = code.replace(/^print\s*\(/, '表示する(')
+        if (/^print\s*\(/.test(code)) {
+            // Reuse the conversion of print separators, including sep="".
+            try {
+                return new window.Converter().pythonToCommonTest(converted);
+            } catch {
+                return converted;
+            }
+        }
+        const text = code
             .replace(/\bint\s*\(\s*input\s*\([^()]*\)\s*\)/g, '【外部からの入力】')
             .replace(/\bfloat\s*\(\s*input\s*\([^()]*\)\s*\)/g, '【実数の入力】')
             .replace(/\binput\s*\([^()]*\)/g, '【文字列の入力】');
@@ -678,17 +686,22 @@ class FlowchartGenerator {
      * Escape special characters for Mermaid while preserving Japanese text
      */
     escapeForMermaid(text) {
-        // Mermaid can expose comparison operators as HTML entities in SVG text.
-        return text
+        // Encode literal characters for Mermaid separately from comparison operators.
+        const {code, strings, restore} = window.Converter.scan(text);
+        const label = code
             .replace(/<=/g, '≤')
             .replace(/>=/g, '≥')
             .replace(/!=/g, '≠')
             .replace(/</g, '＜')
             .replace(/>/g, '＞')
-            .replace(/"/g, "'")         // Replace double quotes with single quotes
-            .replace(/\r?\n/g, ' ')     // Replace newlines with space
-            .replace(/\s+/g, ' ')       // Normalize whitespace
+            .replace(/\s+/g, ' ')
             .trim();
+        for (let i = 0; i < strings.length; i++) {
+            // One glyph per character while Mermaid measures the label. Restore as SVG text only.
+            strings[i] = strings[i].replace(/["#&<>\\ \uE100-\uE17F]/g, ch =>
+                ch.charCodeAt(0) >= 0xE100 ? '\uE100' + ch : String.fromCharCode(0xE100 + ch.charCodeAt(0)));
+        }
+        return restore(label);
     }
 
     /**
@@ -734,6 +747,12 @@ class FlowchartGenerator {
 
             this.currentSvgMarkup = renderResult.svg;
             this.renderedSvgElement = diagramContainer.querySelector('svg');
+            for (const span of this.renderedSvgElement.querySelectorAll('tspan')) {
+                if (!/[\uE100-\uE17F]/.test(span.textContent)) continue;
+                span.textContent = span.textContent.replace(/\uE100(.)|[\uE101-\uE17F]/g,
+                    (ch, escaped) => escaped || String.fromCharCode(ch.charCodeAt(0) - 0xE100));
+                span.style.whiteSpace = 'pre';
+            }
             this.drawLoopBackEdges();
             this.trimSvgViewBox();
             this.zoom = 1;

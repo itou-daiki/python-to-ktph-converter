@@ -185,8 +185,9 @@ async function classroom(browser, width) {
             assert.equal(await page.isVisible('#comparison'), false);
         }
         await press('.share-generate-button');
-        await page.goto(await page.inputValue('#shareUrl'));
-        await page.reload();
+        const url = await page.inputValue('#shareUrl');
+        await page.goto('about:blank');
+        await page.goto(url);
         await page.waitForFunction(() => document.querySelector('#flowchart').textContent.includes('刻み幅'));
         assert.match(await diagram(), /2行目.*刻み幅/);
         assert.equal(await page.locator('#flowchart svg').count(), 0);

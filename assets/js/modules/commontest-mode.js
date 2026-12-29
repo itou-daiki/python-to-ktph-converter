@@ -122,7 +122,7 @@
                 }
                 
                 // Handle comments (lines starting with #)
-                if (stream.match(/^#.*/)) {
+                if (stream.match(/^[#＃].*/)) {
                     return "comment";
                 }
                 
