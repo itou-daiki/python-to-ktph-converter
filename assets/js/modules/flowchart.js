@@ -3,6 +3,7 @@
  */
 class FlowchartGenerator {
     constructor() {
+        this.renderVersion = 0;
         this.zoom = 1;
         this.minZoom = 0.5;
         this.maxZoom = 2.5;
@@ -59,10 +60,12 @@ class FlowchartGenerator {
         }
 
         try {
-            console.log('Generating flowchart for:', pythonCode.substring(0, 100) + '...');
             this.loopBackEdges = [];
             
-            const lines = pythonCode.split('\n').filter(line => line.trim() !== '' && !line.trim().startsWith('#'));
+            const lines = pythonCode.split('\n').map(line => {
+                const {code, restore} = window.Converter.scan(line);
+                return restore(code.trimEnd());
+            }).filter(line => line.trim() && line.trim() !== 'import random');
             
             if (lines.length === 0) {
                 console.log('No valid lines for flowchart');
@@ -95,10 +98,10 @@ class FlowchartGenerator {
 
             mermaidCode += this.getFlowchartStyles();
             
-            console.log('Generated mermaid code:', mermaidCode);
             await this.renderFlowchart(mermaidCode);
         } catch (error) {
-            console.error('Error generating flowchart:', error);
+            this.clearFlowchart();
+            document.getElementById('flowchart').textContent = '図を作成できません。' + error.message;
         }
     }
 
@@ -122,18 +125,15 @@ class FlowchartGenerator {
                 continue;
             }
 
-            if (line === 'break') {
-                breakNodes.push(...currentLastNodes);
+            if (line === 'break' || line === 'continue') {
+                // A jump may be the only statement of a branch. Give it its own inbound edge.
+                const jump = 'N' + (++nodeCounter.value);
+                if (!firstNode) firstNode = jump;
+                mermaidCode += '    ' + jump + '["' + line + '"]:::process\n';
+                mermaidCode += this.connectNodes(currentLastNodes, jump);
+                (line === 'break' ? breakNodes : continueNodes).push(jump);
                 currentLastNodes = [];
-                i++;
-                continue;
-            }
-
-            if (line === 'continue') {
-                continueNodes.push(...currentLastNodes);
-                currentLastNodes = [];
-                i++;
-                continue;
+                break;
             }
 
             if (/^(?:async\s+)?def\s+/.test(line)) {
@@ -208,20 +208,12 @@ class FlowchartGenerator {
                         }
                     }
 
-                    nodeCounter.value++;
-                    const updateNode = 'N' + nodeCounter.value;
-                    mermaidCode += `    ${updateNode}["${this.escapeForMermaid(rangeLoop.updateLabel)}"]:::process\n`;
-
-                    if (repeatNodes.length > 0) {
+                    if (repeatNodes.length) {
+                        const updateNode = 'N' + (++nodeCounter.value);
+                        mermaidCode += '    ' + updateNode + '["' + this.escapeForMermaid(rangeLoop.updateLabel) + '"]:::process\n';
                         mermaidCode += this.connectNodes(repeatNodes, updateNode);
-                    } else {
-                        mermaidCode += `    ${conditionNode} -->|YES| ${updateNode}\n`;
+                        this.loopBackEdges.push({from: updateNode, to: conditionNode});
                     }
-
-                    this.loopBackEdges.push({
-                        from: updateNode,
-                        to: conditionNode
-                    });
 
                     currentLastNodes = [
                         this.createEdgeRef(conditionNode, 'NO'),
@@ -811,65 +803,13 @@ class FlowchartGenerator {
     convertPythonToCommonTestStyle(pythonCode) {
         let converted = pythonCode.trim();
         
-        // Convert for loops to Common Test style
-        const forMatch = converted.match(/for\s+(\w+)\s+in\s+range\s*\((\d+),\s*(\d+)(?:,\s*(\d+))?\s*\)\s*:/);
-        if (forMatch) {
-            const variable = forMatch[1];
-            const start = forMatch[2];
-            const end = parseInt(forMatch[3]) - 1; // range is exclusive of end
-            const step = forMatch[4] || '1';
-            return `${variable} を ${start} から ${end} まで ${step} ずつ増やしながら繰り返す:`;
-        }
-        
-        // Convert while loops
-        const whileMatch = converted.match(/while\s+(.+)\s*:/);
-        if (whileMatch) {
-            const condition = whileMatch[1];
-            return `${condition} の間繰り返す:`;
-        }
-        
-        // Convert elif statements
-        const elifMatch = converted.match(/^elif\s+(.+)\s*:/);
-        if (elifMatch) {
-            const condition = elifMatch[1];
-            return `そうでなくもし ${condition} ならば:`;
-        }
-
-        // Convert if statements
-        const ifMatch = converted.match(/^if\s+(.+)\s*:/);
-        if (ifMatch) {
-            const condition = ifMatch[1];
-            return `もし ${condition} ならば:`;
-        }
-        
-        // Convert else statements
-        if (converted === 'else:') {
-            return 'そうでなければ:';
-        }
-        
-        // Convert print statements
-        const printMatch = converted.match(/print\s*\((.*)\)/);
-        if (printMatch) {
-            const content = printMatch[1];
-            return `表示する(${content})`;
-        }
-        
-        // Keep prompts out of process nodes so input labels remain compact.
-        const inputMatch = converted.match(/^([A-Za-z_]\w*)\s*=.*\binput\s*\(/);
-        if (inputMatch) {
-            const variable = inputMatch[1];
-            return `${variable} = 【外部からの入力】`;
-        }
-        
-        // Convert variable assignments
-        const assignMatch = converted.match(/(\w+)\s*=\s*(.+)/);
-        if (assignMatch) {
-            const variable = assignMatch[1];
-            const value = assignMatch[2];
-            return `${variable} = ${value}`;
-        }
-        
-        return converted;
+        // Keep a complete assignment, including subscripts and expressions around input.
+        const {code, restore} = window.Converter.scan(converted);
+        const text = code.replace(/^print\s*\(/, '表示する(')
+            .replace(/\bint\s*\(\s*input\s*\([^()]*\)\s*\)/g, '【外部からの入力】')
+            .replace(/\bfloat\s*\(\s*input\s*\([^()]*\)\s*\)/g, '【実数の入力】')
+            .replace(/\binput\s*\([^()]*\)/g, '【文字列の入力】');
+        return restore(text);
     }
 
     /**
@@ -894,12 +834,11 @@ class FlowchartGenerator {
      */
     async renderFlowchart(mermaidCode) {
         const flowchartDiv = document.getElementById('flowchart');
-        
+        const version = ++this.renderVersion;
         try {
             // Fix escaped newlines in the mermaid code
             mermaidCode = mermaidCode.replace(/\\n/g, '\n');
             
-            console.log('Rendering flowchart with code:', mermaidCode);
             
             if (typeof mermaid === 'undefined') {
                 throw new Error('Mermaid library not loaded');
@@ -917,7 +856,7 @@ class FlowchartGenerator {
             canvas.className = 'flowchart-canvas';
 
             const diagramContainer = document.createElement('div');
-            const diagramId = 'mermaid-diagram-' + Date.now();
+            const diagramId = 'mermaid-diagram-' + version;
             diagramContainer.className = 'mermaid flowchart-diagram';
 
             canvas.appendChild(diagramContainer);
@@ -925,6 +864,7 @@ class FlowchartGenerator {
             flowchartDiv.appendChild(viewport);
 
             const renderResult = await mermaid.render(diagramId, mermaidCode);
+            if (version !== this.renderVersion) return;
             diagramContainer.innerHTML = renderResult.svg;
             if (typeof renderResult.bindFunctions === 'function') {
                 renderResult.bindFunctions(diagramContainer);
@@ -941,6 +881,7 @@ class FlowchartGenerator {
             
             console.log('Flowchart rendered successfully');
         } catch (error) {
+            if (version !== this.renderVersion) return;
             console.error('Error rendering flowchart:', error);
             flowchartDiv.innerHTML = '';
             this.renderedSvgElement = null;
@@ -971,6 +912,7 @@ class FlowchartGenerator {
      * Clear flowchart
      */
     clearFlowchart() {
+        this.renderVersion++;
         document.getElementById('flowchart').innerHTML = '';
         this.renderedSvgElement = null;
         this.currentSvgMarkup = '';

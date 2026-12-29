@@ -35,6 +35,7 @@ window.addEventListener('load', async function() {
             if (flowchartGenerator) flowchartGenerator.clearFlowchart();
         });
         uiManager.commonTestEditor.on('change', clearConversionFeedback);
+        uiManager.setupComparison();
         await uiManager.initializeSamples();
         uiManager.setupEventListeners();
 
@@ -44,9 +45,7 @@ window.addEventListener('load', async function() {
         window.uiManager = uiManager;
 
         // URL restoration only needs the editors and flowchart; Pyodide loads on first execution.
-        setTimeout(async () => {
-            await uiManager.loadFromUrl();
-        }, 200);
+        await uiManager.loadFromUrl();
 
         console.log('Application initialized successfully');
         console.log('Global variables verified:');
@@ -72,6 +71,9 @@ function clearConversionFeedback() {
     const undo = document.getElementById('conversionUndo');
     undo.hidden = true;
     undo.onclick = null;
+    const jump = document.getElementById('problemJump');
+    jump.hidden = true;
+    jump.onclick = null;
 }
 
 function convertPythonToCommon() {
@@ -95,17 +97,17 @@ async function convertEditor(fromPython) {
         if (!code.trim()) {
             throw new Error(fromPython ? 'Python を入力してください。' : '共通テスト表記を入力してください。');
         }
-        converted = fromPython ? converter.pythonToCommonTest(code) : converter.commonTestToPython(code);
-        if (!converted.trim()) throw new Error('変換できる行がありません。');
+        converted = converter.convert(code, fromPython, {complete: true});
+        if (!converter.linePairs.length) throw new Error('変換できる行がありません。');
     } catch (error) {
-        status.classList.add('conversion-error');
-        status.textContent = '変換を中止。' + error.message;
+        clearConversionFeedback();
+        uiManager.showProblem(source, error, '変換');
         return;
     }
 
     clearConversionFeedback();
     if (converted !== original) {
-        target.setValue(converted);
+        target.replaceRange(converted, {line: 0, ch: 0}, {line: target.lastLine(), ch: null}, 'convert');
         if (original.trim()) {
             undo.hidden = false;
             undo.onclick = () => {
@@ -116,7 +118,12 @@ async function convertEditor(fromPython) {
             };
         }
     }
+    const initial = converter.linePairs.findIndex(pair => pair[fromPython ? 0 : 1] === source.getCursor().line);
+    uiManager.linkLines(converter.linePairs, initial);
     status.textContent = fromPython ? '共通表記に変換済み' : 'Python に変換済み';
+    if (converter.notes.length) {
+        status.textContent += '。' + converter.notes.map(note => note.line + '行目は' + note.text).join(' ');
+    }
     if (flowchartGenerator) await flowchartGenerator.generateFlowchart(uiManager.getPythonCode());
 }
 
@@ -150,11 +157,18 @@ async function runCode() {
     }
 
     try {
+        uiManager.clearExecutionLine();
         // Always run Python code using Pyodide
         const pythonCode = uiManager.getPythonCode();
-        console.log('Python code to execute:', pythonCode.substring(0, 100) + '...');
+        if (!pythonCode.trim()) {
+            outputDiv.textContent = 'Python を入力するか、共通表記から「Python へ」で変換してください。';
+            return;
+        }
         await executor.runPythonCode(pythonCode);
-        console.log('Execution completed successfully');
+        if (uiManager.getPythonCode() !== pythonCode) uiManager.clearOutput();
+        else if (window.matchMedia('(max-width: 768px)').matches) {
+            outputDiv.closest('.panel').scrollIntoView({block: 'center'});
+        }
     } catch (error) {
         console.error('Execution failed:', error);
         outputDiv.textContent = 'エラー: ' + error.message;

@@ -40,6 +40,7 @@ class Executor {
 
         const capturedOutput = [];
         this.pyodide.globals.set('capturedOutput', capturedOutput);
+        const globals = this.pyodide.runPython('dict(__name__="__main__")');
 
         try {
             this.pyodide.runPython(`
@@ -71,12 +72,28 @@ builtins.print = custom_print
 builtins.input = custom_input
             `);
 
-            await this.pyodide.runPythonAsync(pythonCode);
+            const result = await this.pyodide.runPythonAsync(pythonCode, {globals});
+            if (this.pyodide.isPyProxy(result)) result.destroy();
             this.renderCapturedOutput(capturedOutput.join(''), outputDiv);
             outputDiv.scrollTop = outputDiv.scrollHeight;
         } catch (error) {
-            outputDiv.textContent = 'Python実行エラー: ' + error.message;
+            const trace = error.message.trim();
+            const line = [...trace.matchAll(/File "<exec>", line (\d+)/g)].at(-1)?.[1];
+            const detail = trace.split('\n').at(-1);
+            const hints = {
+                ValueError: '入力した値と、整数・実数などの型を確認してください。',
+                ZeroDivisionError: '割る数が 0 になっています。',
+                IndexError: '先頭の添字は 0、最後は要素数 − 1 です。',
+                NameError: '変数名と、使う前に値を代入したかを確認してください。',
+                SyntaxError: 'かっこやコロン、記号を確認してください。',
+                IndentationError: '字下げを確認してください。'
+            };
+            const hint = hints[detail.split(':')[0]];
+            const location = line ? 'Python ' + line + '行目' : 'Python実行エラー';
+            this.renderCapturedOutput(capturedOutput.join('') + [location, hint, detail].filter(Boolean).join('\n'), outputDiv);
+            if (line) window.uiManager?.showExecutionLine(Number(line) - 1);
         } finally {
+            globals.destroy();
             this.restorePythonBuiltins();
         }
     }

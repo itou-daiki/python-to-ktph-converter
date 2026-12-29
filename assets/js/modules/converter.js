@@ -1,827 +1,406 @@
-/**
- * Python to Common Test Notation Converter
- */
+/** Line-oriented classroom subset. Protect quoted text before recognizing syntax. */
 class Converter {
-    constructor() {
-        this.indentStack = [0];
-        this.pythonToCommonArrayNames = new Map();
-        this.commonToPythonArrayNames = new Map();
-        console.log('Converter initialized');
-    }
-
-    /**
-     * Test conversion with simple example
-     */
-    test() {
-        const testCode = 'print("Hello, World!")';
-        const result = this.pythonToCommonTest(testCode);
-        console.log('Test input:', testCode);
-        console.log('Test output:', result);
-        return result;
-    }
-
-    /**
-     * Test reverse conversion (Common Test to Python)
-     */
-    testReverse() {
-        const testCode = `表示する("Hello, World!")
-もし x > 0 ならば:
-⎿ 表示する("Positive")`;
-        const result = this.commonTestToPython(testCode);
-        console.log('Reverse test input:', testCode);
-        console.log('Reverse test output:', result);
-        return result;
-    }
-
-    /**
-     * Convert Python code to Common Test notation
-     */
-    pythonToCommonTest(pythonCode) {
-        const lines = pythonCode.split('\n');
-        const result = [];
-        this.indentStack = [0];
-        this.pythonToCommonArrayNames = this.collectPythonArrayNames(lines);
-        
-        for (let i = 0; i < lines.length; i++) {
-            const line = lines[i];
-            const trimmed = line.trim();
-            
-            if (trimmed === '' || trimmed.startsWith('#')) {
-                result.push(line);
+    static scan(line) {
+        const strings = [];
+        let code = '';
+        let i = 0;
+        while (i < line.length && line[i] !== '#') {
+            const quote = line[i];
+            if (quote !== '"' && quote !== "'") {
+                if (quote === '\uE000') throw new Error('特殊文字を取り除いてください。');
+                code += line[i++];
                 continue;
             }
-            
-            const currentIndent = line.length - line.trimStart().length;
-            
-            // Handle dedent
-            while (this.indentStack.length > 1 && currentIndent < this.indentStack[this.indentStack.length - 1]) {
-                this.indentStack.pop();
+            if (line.startsWith(quote.repeat(3), i)) {
+                throw new Error('三重引用符には未対応です。文字列を1行にしてください。');
             }
-            
-            // Convert the line
-            const converted = this.convertLine(trimmed);
-
-            // Imports that have a direct Common Test equivalent are omitted.
-            // Do not leave an additional blank line in their place.
-            if (converted === '' && trimmed.startsWith('import random')) {
-                continue;
+            const start = i++;
+            while (i < line.length && line[i] !== quote) {
+                if (line[i] === '\\') i++;
+                i++;
             }
-            
-            // Add appropriate prefix for indented content
-            if (this.indentStack.length > 1) {
-                let prefix = '';
-                
-                // Determine which blocks will close after this line
-                let nextIndent = null;
-                
-                // Find the next non-empty, non-comment line
-                let nextLineContent = '';
-                for (let j = i + 1; j < lines.length; j++) {
-                    const nextLine = lines[j].trim();
-                    if (nextLine === '' || nextLine.startsWith('#')) continue;
-                    nextIndent = lines[j].length - lines[j].trimStart().length;
-                    nextLineContent = nextLine;
-                    break;
-                }
-                
-                // If no next line found, treat as file end (indent 0)
-                if (nextIndent === null) {
-                    nextIndent = 0;
-                }
-                
-                // Determine which blocks will close after this line
-                prefix = '';
-                
-                // Build prefix based on which blocks will close
-                for (let level = 0; level < this.indentStack.length - 1; level++) {
-                    const blockIndent = this.indentStack[level + 1];
-                    
-                    // Special case: if next line is else/elif at same level as if, 
-                    // don't close the if block yet
-                    let willClose = nextIndent < blockIndent;
-                    
-                    if (willClose && nextIndent === blockIndent - 4) {
-                        // Next line is at the same level as the block header
-                        if (nextLineContent.startsWith('else:') || nextLineContent.startsWith('elif ')) {
-                            // This is continuing the if-else structure, don't close the block
-                            willClose = false;
-                        }
-                    }
-                    
-                    if (willClose) {
-                        prefix += '⎿ ';
-                    } else {
-                        prefix += '｜ ';
-                    }
-                }
-                
-                result.push(prefix + converted);
-            } else {
-                result.push(converted);
-            }
-            
-            // Update indent stack
-            if (trimmed.endsWith(':')) {
-                this.indentStack.push(currentIndent + 4);
-            }
+            if (i >= line.length) throw new Error('文字列の引用符を閉じてください。');
+            strings.push(line.slice(start, ++i));
+            code += '\uE000' + (strings.length - 1) + '\uE001';
         }
-        
-        return result.join('\n');
+        const restore = text => text.replace(/\uE000(\d+)\uE001/g, (_, n) => strings[n]);
+        return {code, comment: line.slice(i), restore, strings};
     }
 
-    /**
-     * Collect Python list variables that should be represented as arrays in
-     * Common Test notation. Common Test convention uses capitalized array names.
-     */
-    collectPythonArrayNames(lines) {
-        const names = new Map();
-        for (const line of lines) {
-            const match = line.trim().match(/^([A-Za-z_]\w*)\s*=\s*\[/);
-            if (!match) continue;
-
-            const pythonName = match[1];
-            const commonName = pythonName[0].toUpperCase() + pythonName.slice(1);
-            names.set(pythonName, commonName);
-        }
-        return names;
-    }
-
-    /**
-     * Collect Common Test array variables that should be normalized back to
-     * Python's lowercase style.
-     */
-    collectCommonArrayNames(lines) {
-        const names = new Map();
-        for (const line of lines) {
-            const trimmed = line.trim().replace(/^[｜⎿\s]+/, '');
-            const match = trimmed.match(/^([A-Z]\w*)\s*=\s*\[/);
-            if (!match) continue;
-
-            const commonName = match[1];
-            const pythonName = commonName[0].toLowerCase() + commonName.slice(1);
-            names.set(commonName, pythonName);
-        }
-        return names;
-    }
-
-    /**
-     * Replace identifiers outside string literals.
-     */
-    replaceIdentifiersOutsideStrings(text, replacements) {
-        if (!replacements || replacements.size === 0) {
-            return text;
-        }
-
-        const replaceSegment = (segment) => {
-            let result = segment;
-            const entries = Array.from(replacements.entries()).sort((a, b) => b[0].length - a[0].length);
-            for (const [from, to] of entries) {
-                const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                result = result.replace(new RegExp(`\\b${escaped}\\b`, 'g'), to);
-            }
-            return result;
-        };
-
-        let result = '';
-        let segment = '';
-        let quote = null;
-
-        for (let i = 0; i < text.length; i++) {
-            const char = text[i];
-            const previous = text[i - 1];
-
-            if ((char === '"' || char === "'") && previous !== '\\') {
-                if (!quote) {
-                    result += replaceSegment(segment);
-                    segment = '';
-                    quote = char;
-                    result += char;
-                    continue;
-                }
-
-                if (quote === char) {
-                    quote = null;
-                    result += char;
-                    continue;
-                }
-            }
-
-            if (quote) {
-                result += char;
-            } else {
-                segment += char;
-            }
-        }
-
-        result += replaceSegment(segment);
-        return result;
-    }
-
-    // Split only top-level commas. A bound can itself be a call, e.g. min(n, 8).
-    rangeArguments(text) {
-        const args = [];
-        let depth = 0;
-        let quote = '';
+    // Split at one nesting level only. Quoted text has already been set aside.
+    split(text, separator = ',') {
+        const parts = [];
         let start = 0;
+        let depth = 0;
         for (let i = 0; i < text.length; i++) {
-            const ch = text[i];
-            if (quote) {
-                if (ch === '\\') i++;
-                else if (ch === quote) quote = '';
-            } else if (ch === '"' || ch === "'") quote = ch;
-            else if ('([{'.includes(ch)) depth++;
-            else if (')]}'.includes(ch)) depth--;
-            else if (ch === ',' && depth === 0) {
-                args.push(text.slice(start, i).trim());
+            if ('(['.includes(text[i])) depth++;
+            if (')]'.includes(text[i])) depth--;
+            if (!depth && text[i] === separator) {
+                parts.push(text.slice(start, i).trim());
                 start = i + 1;
             }
         }
-        if (text.slice(start).trim()) args.push(text.slice(start).trim());
-        if (quote || depth || !args.length || args.length > 3 || args.includes('')) {
-            throw new RangeError('range の引数を 1〜3 個にして、かっこと区切りを確認してください。');
-        }
-        return args;
+        parts.push(text.slice(start).trim());
+        return parts;
     }
 
-    // Python excludes the stop. The exam notation includes its bound.
-    shiftBound(value, delta) {
-        if (/^[+-]?\d+$/.test(value)) return String(BigInt(value) + delta);
-        const inverse = delta > 0n ? /^(.+?)\s*-\s*1$/ : /^(.+?)\s*\+\s*1$/;
-        const match = value.match(inverse);
-        if (match && /[\w)\]]$/.test(match[1])) return match[1];
-        return value + (delta > 0n ? '+1' : '-1');
-    }
-
-    convertPythonExpression(text) {
-        return this.replaceIdentifiersOutsideStrings(
-            this.replaceOperators(text),
-            this.pythonToCommonArrayNames
-        );
-    }
-
-    convertCommonExpression(text) {
-        return this.replaceIdentifiersOutsideStrings(
-            this.replaceOperatorsReverse(text),
-            this.commonToPythonArrayNames
-        );
-    }
-
-    /**
-     * Convert individual line from Python to Common Test
-     */
-    /**
-     * Handle Python tuple assignment (e.g., a, b = 100, 200 -> a = 100, b = 200)
-     */
-    convertTupleAssignment(line) {
-        // Match pattern: variable1, variable2, ... = value1, value2, ...
-        const tupleMatch = line.match(/^(\w+(?:\s*,\s*\w+)+)\s*=\s*(.+)$/);
-        if (tupleMatch) {
-            const variables = tupleMatch[1].split(',').map(v => v.trim());
-            const values = tupleMatch[2].split(',').map(v => v.trim());
-            
-            // Convert to Common Test format: a = 100, b = 200
-            if (variables.length === values.length) {
-                const assignments = variables.map((variable, index) => 
-                    `${variable} = ${values[index]}`
-                );
-                return assignments.join(', ');
-            }
-        }
-        return null;
-    }
-
-    convertLine(line) {
-        // import random - skip this line
-        if (line.startsWith('import random')) {
-            return '';
-        }
-        
-        // Handle Python tuple assignment first (e.g., a, b = 100, 200)
-        const tupleResult = this.convertTupleAssignment(line);
-        if (tupleResult !== null) {
-            return tupleResult;
-        }
-        
-        // Function definition
-        if (line.startsWith('def ')) {
-            // Match pattern: def function_name(parameters):
-            const match = line.match(/def\s+(\w+)\s*\(([^)]*)\)\s*:/);
-            if (match) {
-                const functionName = match[1];
-                const parameters = match[2].trim();
-                
-                if (parameters) {
-                    return `関数 ${functionName}(${parameters}):`;
-                } else {
-                    return `関数 ${functionName}():`;
+    // A comma separates dimensions only inside a subscript, never in a list or call.
+    subscripts(text, toExam) {
+        const stack = [];
+        let result = '';
+        let lastWasIndex = false;
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            const parent = stack.at(-1);
+            if (ch === '(' || ch === '[') {
+                const index = ch === '[' && /[\w\])]\s*$/.test(result) && !/\b(?:return|in|not|and|or)\s+$/.test(result);
+                if (index && /^\s*(?:\]|-\s*\d)/.test(text.slice(i + 1))) {
+                    throw new Error('添字を確認してください。末尾は要素数から 1 を引いて指定できます。');
                 }
-            }
-        }
-        
-        // Return statement (return value -> value を返す)
-        if (line.startsWith('return ')) {
-            const value = this.convertPythonExpression(line.substring(7).trim());
-            if (value) {
-                return value + ' を返す';
+                if (toExam && index && result.trimEnd().endsWith(']') && lastWasIndex) {
+                    result = result.trimEnd().slice(0, -1) + ', ';
+                } else {
+                    result += ch;
+                }
+                stack.push({ch, index});
+            } else if (ch === ')' || ch === ']') {
+                if (stack.pop()?.ch !== (ch === ')' ? '(' : '[')) {
+                    throw new Error('かっこの対応を確認してください。');
+                }
+                lastWasIndex = parent.index;
+                result += ch;
+            } else if (parent?.index && ch === ',') {
+                if (toExam || /^\s*(?:[\],]|-\s*\d)/.test(text.slice(i + 1))) {
+                    throw new Error('添字を確認してください。Python の二次元配列は a[i][j] と書きます。');
+                }
+                result += '][';
+            } else if (parent?.index && ch === ':') {
+                throw new Error('スライスには未対応です。添字を1つずつ指定してください。');
             } else {
-                return 'を返す'; // for simple 'return' statements
+                result += ch;
             }
         }
-        
-        // Variable assignment with input() - handle various patterns
-        if (line.includes('input(')) {
-            // Handle int(input("prompt")), str(input("prompt")), float(input("prompt")) etc.
-            line = line.replace(/int\(input\([^)]*\)\)/g, '【外部からの入力】');
-            line = line.replace(/str\(input\([^)]*\)\)/g, '【外部からの入力】');
-            line = line.replace(/float\(input\([^)]*\)\)/g, '【外部からの入力】');
-            // Handle simple input()
-            line = line.replace(/input\([^)]*\)/g, '【外部からの入力】');
-        }
-        
-        // print statement - handle f-strings
-        if (line.startsWith('print(')) {
-            let content = line.substring(6, line.length - 1);
-
-            // Convert f-strings to concatenation format
-            if (content.startsWith('f"') || content.startsWith("f'")) {
-                content = this.convertFStringToConcat(content);
-            }
-
-            // Replace operators and functions in content (str() -> 文字列())
-            content = this.convertPythonExpression(content);
-
-            return '表示する(' + content + ')';
-        }
-        
-        // if statement
-        if (line.startsWith('if ')) {
-            const condition = this.convertPythonExpression(line.substring(3, line.length - 1));
-            return 'もし ' + condition + ' ならば:';
-        }
-        
-        // elif statement
-        if (line.startsWith('elif ')) {
-            const condition = this.convertPythonExpression(line.substring(5, line.length - 1));
-            return 'そうでなくもし ' + condition + ' ならば:';
-        }
-        
-        // else statement
-        if (line === 'else:') {
-            return 'そうでなければ:';
-        }
-        
-        // while loop
-        if (line.startsWith('while ')) {
-            const condition = this.convertPythonExpression(line.substring(6, line.length - 1));
-            return condition + ' の間繰り返す:';
-        }
-        
-        const range = line.match(/^for\s+(\w+)\s+in\s+range\s*\((.*)\)\s*:\s*(?:#.*)?$/);
-        if (range) {
-            const args = this.rangeArguments(range[2]);
-            const [start, stop, stride = '1'] = args.length === 1 ? ['0', args[0]] : args;
-            if (!/^[+-]?\d+$/.test(stride) || BigInt(stride) === 0n) {
-                throw new RangeError('刻み幅には 0 以外の整数を直接書いてください。');
-            }
-            const step = BigInt(stride);
-            const increasing = step > 0n;
-            const first = this.convertPythonExpression(start);
-            const last = this.shiftBound(this.convertPythonExpression(stop), increasing ? -1n : 1n);
-            const change = increasing ? '増やし' : '減らし';
-            return `${range[1]} を ${first} から ${last} まで ${increasing ? step : -step} ずつ${change}ながら繰り返す:`;
-        }
-
-        // for ... in ... (iteration over collection)
-        if (line.startsWith('for ') && line.includes(' in ') && !line.includes(' in range(')) {
-            const match = line.match(/for\s+(\w+)\s+in\s+(\w+):/);
-            if (match) {
-                const variable = match[1];
-                const collection = this.convertPythonExpression(match[2]);
-                return `${collection}の各要素${variable}について繰り返す:`;
-            }
-        }
-
-        // Handle multiple assignments in one line (Python: x = 1; y = 2 -> Common Test: x = 1, y = 2)
-        if (line.includes(';')) {
-            line = line.replace(/;\s*/g, ', ');
-        }
-        
-        // Replace operators and functions
-        line = this.convertPythonExpression(line);
-        
-        // Array names (capitalize first letter if it's a list assignment)
-        if (line.includes(' = [')) {
-            const varName = line.split('=')[0].trim();
-            if (varName[0] === varName[0].toLowerCase()) {
-                line = line.replace(varName, varName[0].toUpperCase() + varName.slice(1));
-            }
-        }
-        
-        // Array initialization patterns (e.g., array.fill(0))
-        const fillMatch = line.match(/(\w+)\.fill\(([^)]+)\)/);
-        if (fillMatch) {
-            const arrayName = this.convertPythonExpression(fillMatch[1]);
-            const value = fillMatch[2];
-            line = line.replace(fillMatch[0], arrayName + 'のすべての値を' + value + 'にする');
-        }
-
-        // Array append method (e.g., array.append(value) -> array配列に要素を追加する(value))
-        const appendMatch = line.match(/(\w+)\.append\(([^)]+)\)/);
-        if (appendMatch) {
-            const arrayName = this.convertPythonExpression(appendMatch[1]);
-            const value = this.convertPythonExpression(appendMatch[2]);
-            line = line.replace(appendMatch[0], arrayName + '配列に要素を追加する(' + value + ')');
-        }
-
-        return line;
+        if (stack.length) throw new Error('かっこを同じ行で閉じてください。');
+        return result;
     }
 
-    /**
-     * Common Test to Python converter
-     */
-    commonTestToPython(commonTestCode) {
-        const lines = commonTestCode.split('\n');
+    pythonToCommonTest(code) {
+        return this.convert(code, true);
+    }
+
+    commonTestToPython(code) {
+        return this.convert(code, false);
+    }
+
+    atLine(number, action) {
+        try {
+            return action();
+        } catch (error) {
+            const problem = new Error(number + '行目　' + error.message);
+            problem.sourceLine = number;
+            throw problem;
+        }
+    }
+
+    convert(source, toExam, {complete = false} = {}) {
+        const rows = source.split(/\r?\n/).map((line, i) => this.atLine(i + 1, () => {
+            const body = toExam ? line : line.replace(/^\s*\(\s*\d+\s*\)\s*/, '');
+            const prefix = body.match(toExam ? /^\s*/ : /^[｜⎿│└\s]*/)[0];
+            const row = Converter.scan(body.slice(prefix.length));
+            row.code = row.code.trim();
+            row.number = i + 1;
+            row.symbols = prefix.replace(/\s/g, '').replace(/│/g, '｜').replace(/└/g, '⎿');
+            row.indent = toExam ? prefix.replace(/\t/g, '        ').length : row.symbols.length;
+            return row;
+        }));
+        const statements = rows.filter(row => row.code);
+        this.collectNames(statements, toExam);
+        this.needsRandom = false;
+        this.notes = [];
         const result = [];
-        let indentLevel = 0;
-        this.commonToPythonArrayNames = this.collectCommonArrayNames(lines);
-        
-        // Check if random function is used in the code
-        const needsRandomImport = /乱数\s*\(/.test(commonTestCode);
-        
-        for (let i = 0; i < lines.length; i++) {
-            const line = lines[i];
-            let trimmed = line.trim();
-            
-            // Remove control symbols and get actual content
-            trimmed = trimmed.replace(/^[｜⎿\s]+/, '');
-            
-            if (trimmed === '' || trimmed.startsWith('#')) {
-                result.push(line);
+        const pairs = [];
+        let position = 0;
+        const levels = [0];
+        const headers = [];
+        for (const row of rows) {
+            if (!row.code) {
+                result.push(row.comment);
                 continue;
             }
-            
-            // Handle dedenting by checking the visual structure
-            const originalSymbols = line.match(/^[｜⎿\s]*/)[0];
-            const symbolDepth = (originalSymbols.match(/[｜⎿]/g) || []).length;
-            
-            // Adjust indent level based on symbol depth
-            if (symbolDepth < indentLevel && symbolDepth >= 0) {
-                indentLevel = symbolDepth;
-            }
-            
-            // Special handling for else/elif which should be at same level as if
-            if (trimmed.startsWith('そうでなければ') || trimmed.startsWith('そうでなくもし')) {
-                indentLevel = Math.max(0, indentLevel);
-            }
-            
-            // Convert the line
-            const converted = this.replaceIdentifiersOutsideStrings(
-                this.convertLineToPython(trimmed),
-                this.commonToPythonArrayNames
-            );
-            
-            // Add indentation
-            result.push('    '.repeat(indentLevel) + converted);
-            
-            // Increase indent after colon
-            if (converted.endsWith(':')) {
-                indentLevel++;
-            }
+            const previous = statements[position - 1];
+            const next = statements[++position];
+            this.atLine(row.number, () => {
+                const prefix = this.blockPrefix(row, previous, next, levels, toExam);
+                if (toExam && row.code === 'import random') {
+                    if (row.indent) throw new Error('import random は先頭に置いてください。');
+                    if (row.comment) result.push(row.comment);
+                    return;
+                }
+                const code = this.checkStatement(row.code, toExam);
+                const renamed = code.replace(/\b[A-Za-z_]\w*/g, word => this.names.get(word) ?? word);
+                const output = toExam ? this.toExam(renamed, row) : this.toPython(renamed, row);
+                const py = toExam ? renamed : output;
+                row.header = py.endsWith(':');
+                if (row.header && !next && complete) throw new Error('次の行に、この段で行う処理を書いてください。');
+                this.checkContext(py, headers, levels.length - 1);
+                pairs.push([row.number - 1, result.length]);
+                result.push(prefix + row.restore(output) + (row.comment ? '  ' + row.comment : ''));
+            });
         }
-        
-        // Add import statement at the beginning if random function is used
-        if (needsRandomImport) {
-            // Check if import random already exists
-            const hasImportRandom = result.some(line => 
-                line.trim() === 'import random' || line.includes('from random import')
-            );
-            
-            if (!hasImportRandom) {
-                result.unshift('import random');
-            }
-        }
-        
+        if (!toExam && this.needsRandom) result.unshift('import random');
+        this.linePairs = pairs.map(([src, dst]) => toExam ? [src, dst] : [dst + Number(this.needsRandom), src]);
         return result.join('\n');
     }
 
-    /**
-     * Convert f-string to concatenation format for Common Test notation
-     */
-    convertFStringToConcat(fstring) {
-        // Remove f prefix and quotes
-        let content = fstring.slice(2, -1); // Remove f" and "
-        
-        // Simple regex to find {variable} patterns
-        const parts = [];
-        let currentPart = '';
-        let i = 0;
-        
-        while (i < content.length) {
-            if (content[i] === '{') {
-                // Found start of variable
-                if (currentPart) {
-                    parts.push('"' + currentPart + '"');
-                    currentPart = '';
-                }
-                
-                // Find the end of the variable
-                let j = i + 1;
-                while (j < content.length && content[j] !== '}') {
-                    j++;
-                }
-                
-                if (j < content.length) {
-                    // Extract variable name
-                    const variable = content.slice(i + 1, j);
-                    parts.push(variable);
-                    i = j + 1;
-                } else {
-                    // No closing brace found, treat as literal
-                    currentPart += content[i];
-                    i++;
-                }
-            } else {
-                currentPart += content[i];
-                i++;
+    blockPrefix(row, previous, next, levels, toExam) {
+        if (row.indent > levels.at(-1)) {
+            if (!previous?.header || (!toExam && row.indent !== levels.at(-1) + 1)) {
+                throw new Error(toExam ? '字下げが深すぎます。' : '行頭の ｜ と ⎿ の数を確認してください。');
             }
+            levels.push(row.indent);
+        } else if (previous?.header) {
+            throw new Error(toExam ? '処理を1段字下げしてください。' : '処理の先頭に ｜ または ⎿ を付けてください。');
         }
-        
-        // Add remaining part
-        if (currentPart) {
-            parts.push('"' + currentPart + '"');
+        while (levels.at(-1) > row.indent) levels.pop();
+        if (levels.at(-1) !== row.indent) throw new Error('字下げを前の段にそろえてください。');
+        // elif and else continue their own branch even when the inner loop has ended.
+        const branch = /^(?:elif\b|else\s*:|そうでなくもし|そうでなければ)/.test(next?.code || '');
+        let symbols = '';
+        for (let n = 1; n < levels.length; n++) {
+            const closes = !next || (next.indent < levels[n] && !(branch && next.indent === levels[n - 1]));
+            symbols += closes ? '⎿' : '｜';
         }
-        
-        // Join with comma and space for concatenation
-        return parts.join(', ');
+        const prefix = symbols.replace(/./g, '$& ');
+        if (!toExam && row.symbols !== symbols) {
+            throw new Error('制御範囲の記号を確認してください。この行の先頭は「' + prefix.trim() + '」です。');
+        }
+        return toExam ? prefix : '    '.repeat(levels.length - 1);
     }
 
-    /**
-     * Convert individual line from Common Test to Python
-     */
-    /**
-     * Handle Common Test multiple assignment (e.g., a = 100, b = 200 -> a, b = 100, 200)
-     */
-    convertCommonTestTupleAssignment(line) {
-        // Match pattern: variable1 = value1, variable2 = value2, ...
-        const multipleAssignmentMatch = line.match(/^(\w+\s*=\s*[^,]+(?:\s*,\s*\w+\s*=\s*[^,]+)+)$/);
-        if (multipleAssignmentMatch) {
-            const assignments = line.split(',').map(a => a.trim());
-            const variables = [];
-            const values = [];
-            
-            // Parse each assignment
-            for (const assignment of assignments) {
-                const eqMatch = assignment.match(/^(\w+)\s*=\s*(.+)$/);
-                if (eqMatch) {
-                    variables.push(eqMatch[1]);
-                    values.push(eqMatch[2]);
-                } else {
-                    // If parsing fails, return null to indicate no conversion
-                    return null;
-                }
-            }
-            
-            // Convert to Python tuple assignment format: a, b = 100, 200
-            if (variables.length > 1 && variables.length === values.length) {
-                return `${variables.join(', ')} = ${values.join(', ')}`;
-            }
+    checkContext(py, headers, depth) {
+        if (/^(?:else\s*:|elif\b)/.test(py) && !/^(?:if|elif)\b/.test(headers[depth] || '')) {
+            throw new Error('同じ段の「もし」に続けて書いてください。');
         }
-        return null;
+        headers.length = depth;
+        headers.push(py);
+        if (/^(break|continue)$/.test(py) && !headers.some(h => /^(for|while)\b/.test(h))) {
+            throw new Error('繰り返しの中に書いてください。');
+        }
+        if (/^return\b/.test(py) && !headers.some(h => /^def\b/.test(h))) {
+            throw new Error('関数の中に書いてください。');
+        }
+        if (/^(?:if|elif|while)\b/.test(py) && /(^|[^<>=!])=(?!=)/.test(py)) {
+            throw new Error('等しいかを比べるときは == を使ってください。');
+        }
     }
 
-    convertLineToPython(line) {
-        // Handle Common Test multiple assignment first (e.g., a = 100, b = 200)
-        const tupleResult = this.convertCommonTestTupleAssignment(line);
-        if (tupleResult !== null) {
-            return tupleResult;
+    checkStatement(code, toExam) {
+        if (/[=+\-*/%÷％<>]\s*$/.test(code)) throw new Error('式の続きを確認してください。');
+        if (/\b(?:enumerate|zip|map|filter|list|dict|set|tuple|sorted|reversed)\s*\(/.test(code)) {
+            throw new Error('この関数には未対応です。配列と添字を使った繰り返しで書いてください。');
         }
-        
-        // Function definition (関数 function_name(): -> def function_name():)
-        if (line.startsWith('関数 ')) {
-            // Match pattern: 関数 function_name(parameters):
-            const match = line.match(/関数\s+(\w+)\s*\(([^)]*)\)\s*:/);
-            if (match) {
-                const functionName = match[1];
-                const parameters = match[2].trim();
-                
-                if (parameters) {
-                    return `def ${functionName}(${parameters}):`;
-                } else {
-                    return `def ${functionName}():`;
-                }
-            }
+        if (toExam && code.includes(';') && this.split(code, ';').some(s => !/^\w+\s*=(?!=)/.test(s))) {
+            throw new Error('複数の処理を別の行に分けてください。');
         }
-        
-        // Return statement (value を返す -> return value)
-        if (line.endsWith(' を返す')) {
-            const value = line.substring(0, line.length - 4).trim();
-            if (value) {
-                return 'return ' + value;
-            } else {
-                return 'return'; // for simple return statements
-            }
-        }
-        
-        // Input - handle various patterns
-        if (line.includes('【外部からの入力】')) {
-            // Check if there's a prompt pattern in the context
-            // For now, use simple int(input()) but could be enhanced to detect prompts
-            line = line.replace(/【外部からの入力】/g, 'int(input())');
-        }
-        
-        // Display
-        if (line.startsWith('表示する(')) {
-            let content = line.substring(5, line.length - 1);
-
-            // Replace functions and operators back to Python (including 文字列() -> str())
-            content = this.convertCommonExpression(content);
-
-            // Handle array indexing patterns: fix [arrayName][index] to [arrayName[index]]
-            content = content.replace(/(\w+)\[(\w+)\]/g, '$1[$2]');
-
-            // Handle string concatenation - add str() for non-string expressions
-            // Split by + operator and wrap non-string parts with str()
-            const parts = [];
-            let currentPart = '';
-            let inString = false;
-            let depth = 0;
-
-            for (let i = 0; i < content.length; i++) {
-                const char = content[i];
-
-                if (char === '"' && (i === 0 || content[i-1] !== '\\')) {
-                    inString = !inString;
-                    currentPart += char;
-                } else if (char === '(' && !inString) {
-                    depth++;
-                    currentPart += char;
-                } else if (char === ')' && !inString) {
-                    depth--;
-                    currentPart += char;
-                } else if (char === '+' && !inString && depth === 0) {
-                    // Found a + operator at the top level
-                    const trimmed = currentPart.trim();
-                    if (trimmed) {
-                        parts.push(trimmed);
-                    }
-                    currentPart = '';
-                } else {
-                    currentPart += char;
-                }
-            }
-
-            // Add the last part
-            if (currentPart.trim()) {
-                parts.push(currentPart.trim());
-            }
-
-            // Check if we have multiple parts (string concatenation)
-            if (parts.length > 1) {
-                const wrappedParts = parts.map(part => {
-                    // Don't wrap if it's already a string literal or str() call
-                    if (part.startsWith('"') || part.startsWith("'") || part.startsWith('str(')) {
-                        return part;
-                    }
-                    // Wrap with str()
-                    return `str(${part})`;
-                });
-                content = wrappedParts.join(' + ');
-            }
-
-            return 'print(' + content + ')';
-        }
-        
-        // If statement
-        if (line.startsWith('もし ') && line.endsWith(' ならば:')) {
-            const condition = line.substring(3, line.length - 5);
-            const convertedCondition = this.convertCommonExpression(condition);
-            return 'if ' + convertedCondition + ':';
-        }
-
-        // Elif statement
-        if (line.startsWith('そうでなくもし ') && line.endsWith(' ならば:')) {
-            const condition = line.substring(8, line.length - 5);
-            const convertedCondition = this.convertCommonExpression(condition);
-            return 'elif ' + convertedCondition + ':';
-        }
-        
-        // Else statement
-        if (line === 'そうでなければ:') {
-            return 'else:';
-        }
-        
-        // While loop
-        if (line.endsWith(' の間繰り返す:')) {
-            const condition = line.substring(0, line.length - 8);
-            const convertedCondition = this.convertCommonExpression(condition);
-            return 'while ' + convertedCondition + ':';
-        }
-        
-        // For ... in ... (iteration over collection)
-        const forInMatch = line.match(/(\w+)の各要素(\w+)について繰り返す:/);
-        if (forInMatch) {
-            const collection = forInMatch[1];
-            const variable = forInMatch[2];
-            return `for ${variable} in ${collection}:`;
-        }
-
-        const loop = line.match(/^(\w+)\s*を\s*(.+?)\s*から\s*(.+?)\s*まで\s*(.+?)\s*ずつ(増やし|減らし)ながら繰り返す:/);
-        if (loop) {
-            const [, variable, first, last, stride, direction] = loop;
-            if (!/^\d+$/.test(stride) || BigInt(stride) === 0n) {
-                throw new RangeError('刻み幅には正の整数を直接書いてください。');
-            }
-            const increasing = direction === '増やし';
-            const step = increasing ? BigInt(stride) : -BigInt(stride);
-            const start = this.convertCommonExpression(first);
-            const stop = this.shiftBound(this.convertCommonExpression(last), increasing ? 1n : -1n);
-            const args = step !== 1n ? [start, stop, step]
-                : start === '0' && /^len\(.+\)$/.test(stop) ? [stop] : [start, stop];
-            return `for ${variable} in range(${args.join(', ')}):`;
-        }
-
-        // Array initialization pattern
-        const arrayFillMatch = line.match(/(\w+)のすべての値を(\d+)にする/);
-        if (arrayFillMatch) {
-            const arrayName = arrayFillMatch[1].toLowerCase();
-            const value = arrayFillMatch[2];
-            return `${arrayName} = [${value}] * len(${arrayName})`;
-        }
-
-        // Array append method (e.g., array配列に要素を追加する(value) -> array.append(value))
-        const appendMatch = line.match(/(\w+)配列に要素を追加する\(([^)]+)\)/);
-        if (appendMatch) {
-            const arrayName = appendMatch[1];
-            const value = this.convertCommonExpression(appendMatch[2]);
-            const lowercaseName = this.commonToPythonArrayNames.get(arrayName)
-                || arrayName[0].toLowerCase() + arrayName.slice(1);
-            return `${lowercaseName}.append(${value})`;
-        }
-
-        // Handle multiple assignments in one line (Common Test: x = 1, y = 2 -> Python: x = 1; y = 2)
-        // Only convert comma-separated assignments, not function parameters
-        if (line.includes(',') && line.includes('=') && !line.startsWith('表示する(') && !line.includes('(')) {
-            // Simple heuristic: if line contains comma and equals sign but no function call
-            const assignmentPattern = /^[^()]*=.*,.*=[^()]*/;
-            if (assignmentPattern.test(line)) {
-                line = line.replace(/,\s*/g, '; ');
-            }
-        }
-        
-        // Replace functions and operators back to Python
-        line = this.convertCommonExpression(line);
-        
-        // Lowercase array names - handle all occurrences, not just assignments
-        const arrayMatch = line.match(/^([A-Z]\w*)\s*=/);
-        if (arrayMatch) {
-            const varName = arrayMatch[1];
-            line = line.replace(new RegExp('\\b' + varName + '\\b', 'g'), varName[0].toLowerCase() + varName.slice(1));
-        }
-        
-        return line;
+        if (toExam && /^(\w+)\[:\]\s*=\s*\[-?\d+\]\s*\*\s*len\(\1\)$/.test(code)) return code;
+        return this.subscripts(code, toExam);
     }
 
-    /**
-     * Replace operators for Python to Common Test conversion
-     */
-    replaceOperators(line) {
-        return line
-            .replace(/\blen\(/g, '要素数(')
-            .replace(/\bint\(/g, '整数(')  // This should only match int( function calls
-            .replace(/\bstr\(/g, '文字列(')  // Convert str() to 文字列()
-            .replace(/\bfloat\(/g, '実数(')
-            .replace(/\brandom\.randint\((\d+),\s*(\d+)\)/g, '乱数($1,$2)')
-            .replace(/\brandom\.random\(\)/g, '乱数()')
-            .replace(/\brandom\(\)/g, '乱数()')
-            .replace(/\*\*/g, '**')    // Keep ** as is for power operation (べき乗)
-            .replace(/\/\//g, '÷')
-            .replace(/%/g, '％')
-            // Logical operators - keep as English in Common Test notation
-            .replace(/\band\b/g, 'and')
-            .replace(/\bor\b/g, 'or') 
-            .replace(/\bnot\b/g, 'not');
+    collectNames(rows, toExam) {
+        this.names = new Map();
+        const words = new Set();
+        for (const row of rows) {
+            for (const word of row.code.match(/\b[A-Za-z_]\w*/g) || []) words.add(word);
+        }
+        for (const row of rows) {
+            const match = row.code.match(/^([A-Za-z_]\w*)\s*=\s*\[/);
+            if (!match) continue;
+            const name = match[1];
+            const renamed = (toExam ? name[0].toUpperCase() : name[0].toLowerCase()) + name.slice(1);
+            if (name !== renamed && words.has(renamed)) {
+                this.atLine(row.number, () => { throw new Error(name + ' と ' + renamed + ' が同じ名前になります。片方を変更してください。'); });
+            }
+            this.names.set(name, renamed);
+        }
     }
 
-    /**
-     * Replace operators for Common Test to Python conversion
-     */
-    replaceOperatorsReverse(line) {
-        return line
-            .replace(/要素数\(/g, 'len(')
-            .replace(/整数\(/g, 'int(')
-            .replace(/文字列\(/g, 'str(')
-            .replace(/実数\(/g, 'float(')
-            .replace(/乱数\((\d+),\s*(\d+)\)/g, 'random.randint($1, $2)')
-            .replace(/乱数\(\)/g, 'random.random()')
-            .replace(/÷/g, '//')
-            .replace(/％/g, '%')
-            // Logical operators remain the same (English in both notations)
-            .replace(/\band\b/g, 'and')
-            .replace(/\bor\b/g, 'or')
-            .replace(/\bnot\b/g, 'not');
-            // ** remains as ** for power operation (べき乗)
+    shiftBound(value, delta) {
+        if (/^[+-]?\d+$/.test(value)) return String(BigInt(value) + delta);
+        if (/\b(?:or|and|not|if|else)\b|[<>|&^]/.test(value)) {
+            throw new Error('終点の式は先に計算し、変数に入れてください。');
+        }
+        const inverse = delta > 0n ? /^(.+?)\s*-\s*1$/ : /^(.+?)\s*\+\s*1$/;
+        const match = value.match(inverse);
+        if (match && /[\w)\]]$/.test(match[1]) && !/\d[eE]$/.test(match[1])) return match[1];
+        return value + (delta > 0n ? '+1' : '-1');
+    }
+
+    display(text, toExam, row) {
+        const simple = toExam && text.match(/^f\uE000(\d+)\uE001$/);
+        if (simple) {
+            const literal = row.strings[Number(simple[1])];
+            const fragments = literal.slice(1, -1).split(/(\{[A-Za-z_]\w*\})/);
+            if (fragments.some((part, i) => i % 2 === 0 && /[{}\\]/.test(part))) {
+                throw new Error('f文字列の書式指定には未対応です。値と文字列を分けてください。');
+            }
+            const values = fragments.map((part, i) => {
+                if (i % 2 === 0) return part && literal[0] + part + literal[0];
+                const name = part.slice(1, -1);
+                return this.names.get(name) ?? name;
+            });
+            return '表示する(' + values.filter(Boolean).join(', ') + ')';
+        }
+        const args = this.split(text);
+        if (args.at(-1) === '') args.pop();
+        let joiner = ', " ", ';
+        if (toExam && /^sep\s*=/.test(args.at(-1))) {
+            const separator = row.restore(args.at(-1)).match(/^sep\s*=\s*(""|'')$/);
+            if (separator) {
+                args.pop();
+                joiner = ', ';
+            }
+        }
+        if (args.some(arg => !arg || /^(?:\*|\w+\s*=(?!=))/.test(arg))) {
+            throw new Error('表示する値をカンマで区切ってください。出力オプションには未対応です。');
+        }
+        // Python inserts a space by default. The exam's comma concatenates.
+        if (toExam) return '表示する(' + args.map(arg => this.examExpression(arg, row)).join(joiner) + ')';
+        return 'print(' + args.map(arg => this.pythonExpression(arg, row)).join(', ') + (args.length > 1 ? ', sep=""' : '') + ')';
+    }
+
+    examExpression(text, row) {
+        if (/\b(?:lambda|yield|await|for|if|else|in|is)\b|:=|[{}@]|(?:\w|\])\s*\.(?!\d)(?!random\b|randint\b)[a-zA-Z_]|\\|\b\w+\uE000/.test(text)) {
+            throw new Error('この式には未対応です。計算や条件分岐を別の行に分けてください。');
+        }
+        const input = (kind, prompt) => {
+            this.notes.push({line: row.number, text: kind + 'として入力します。'});
+            const label = kind === '整数' ? '外部からの入力' : kind + 'の入力';
+            return '【' + label + '】' + (prompt ? '(' + prompt + ')' : '');
+        };
+        const result = text
+            .replace(/\b(int|float|str)\s*\(\s*input\s*\(\s*(\uE000\d+\uE001)?\s*\)\s*\)/g,
+                (_, cast, prompt) => input({int: '整数', float: '実数', str: '文字列'}[cast], prompt))
+            .replace(/\binput\s*\(\s*(\uE000\d+\uE001)?\s*\)/g, (_, prompt) => input('文字列', prompt))
+            .replace(/\b(len|int|str|float)\s*\(/g, (_, name) => ({len: '要素数', int: '整数', str: '文字列', float: '実数'}[name]) + '(')
+            .replace(/\brandom\.randint\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)/g, '乱数($1,$2)')
+            .replace(/\brandom\.random\(\s*\)/g, '乱数()')
+            .replace(/\/\//g, '÷').replace(/%/g, '％');
+        if (/\binput\s*\(|\brandom\./.test(result)) throw new Error('入力の案内は引用符で囲み、乱数の範囲には整数を書いてください。');
+        return result;
+    }
+
+    pythonExpression(text, row) {
+        const result = text
+            .replace(/【(外部から|文字列|実数)の入力】(?:\s*\(\s*(\uE000\d+\uE001)\s*\))?/g,
+                (_, type, prompt) => {
+                    const call = 'input(' + (prompt || '') + ')';
+                    const kind = type === '外部から' ? '整数' : type;
+                    this.notes.push({line: row.number, text: kind + 'として入力します。'});
+                    if (kind === '文字列') return call;
+                    return (kind === '整数' ? 'int' : 'float') + '(' + call + ')';
+                })
+            .replace(/(要素数|整数|文字列|実数)\s*\(/g, (_, name) => ({要素数: 'len', 整数: 'int', 文字列: 'str', 実数: 'float'}[name]) + '(')
+            .replace(/乱数\(\s*(-?\d+\s*,\s*-?\d+)?\s*\)/g, (_, bounds) => {
+                this.needsRandom = true;
+                return bounds ? 'random.randint(' + bounds.replace(/\s*,\s*/, ', ') + ')' : 'random.random()';
+            })
+            .replace(/÷/g, '//').replace(/％/g, '%');
+        if (/[^\x00-\x7F\uE000\uE001\s]/.test(result) || /[{}@]|:=/.test(result)) {
+            throw new Error('未対応の表記です。記号や関数名を対応表で確認してください。');
+        }
+        return result;
+    }
+
+    rangeLoop(variable, argumentsText, row) {
+        const args = this.split(argumentsText);
+        if (args.at(-1) === '') args.pop();
+        if (!args.length || args.length > 3 || args.includes('')) throw new Error('range の引数を1〜3個にしてください。');
+        const [start, stop, stride = '1'] = args.length === 1 ? ['0', args[0]] : args;
+        if (!/^[+-]?\d+$/.test(stride) || BigInt(stride) === 0n) {
+            throw new Error('刻み幅には 0 以外の整数を直接書いてください。');
+        }
+        const step = BigInt(stride);
+        const increasing = step > 0n;
+        const first = this.examExpression(start, row);
+        const last = this.shiftBound(this.examExpression(stop, row), increasing ? -1n : 1n);
+        const change = increasing ? '増やし' : '減らし';
+        return variable + ' を ' + first + ' から ' + last + ' まで ' + (increasing ? step : -step) + ' ずつ' + change + 'ながら繰り返す:';
+    }
+
+    toExam(code, row) {
+        const expression = text => this.examExpression(text, row);
+        let m;
+        if ((m = code.match(/^(\w+)\[:\]\s*=\s*\[(-?\d+)\]\s*\*\s*len\(\1\)$/))) {
+            return m[1] + 'のすべての値を' + m[2] + 'にする';
+        }
+        if ((m = code.match(/^for\s+(\w+)\s+in\s+range\s*\((.*)\)\s*:$/))) return this.rangeLoop(m[1], m[2], row);
+        if ((m = code.match(/^for\s+(\w+)\s+in\s+(\w+)\s*:$/))) return m[2] + 'の各要素' + m[1] + 'について繰り返す:';
+        if (/^for\b/.test(code)) throw new Error('for は range(終点) または配列名を使い、末尾に : を付けてください。');
+        if ((m = code.match(/^(if|elif|while)\s+(.+?)\s*:$/))) {
+            const condition = expression(m[2]);
+            if (m[1] === 'while') return condition + ' の間繰り返す:';
+            return (m[1] === 'if' ? 'もし ' : 'そうでなくもし ') + condition + ' ならば:';
+        }
+        if (/^else\s*:$/.test(code)) return 'そうでなければ:';
+        if ((m = code.match(/^def\s+(\w+)\s*\(([\w,\s]*)\)\s*:$/))) return '関数 ' + m[1] + '(' + m[2] + '):';
+        if (/^return\b/.test(code)) return code === 'return' ? 'を返す' : expression(code.slice(6).trim()) + ' を返す';
+        if ((m = code.match(/^print\s*\((.*)\)$/))) return this.display(m[1], true, row);
+        if ((m = code.match(/^(\w+)\.append\((.+)\)$/))) return m[1] + '配列に要素を追加する(' + expression(m[2]) + ')';
+        if ((m = code.match(/^(\w+(?:\s*,\s*\w+)+)\s*=\s*(.+)$/))) {
+            const names = this.split(m[1]);
+            const values = this.split(m[2]);
+            if (names.length !== values.length || values.some((v, i) => !v || names.slice(0, i).some(name => new RegExp('\\b' + name + '\\b').test(v)))) {
+                throw new Error('同時代入で値が変わるおそれがあります。一時変数を使ってください。');
+            }
+            return names.map((name, i) => name + ' = ' + expression(values[i])).join(', ');
+        }
+        if (/^(?:if|elif|else|while|def|try|except|finally|class|with|async|from|import|match|case|raise|del|assert|global|nonlocal|pass|print)\b|:/.test(code)) {
+            throw new Error('未対応の文か、末尾の : に誤りがあります。1行に1つの処理を書いてください。');
+        }
+        return this.statements(code, true, expression);
+    }
+
+    toPython(code, row) {
+        const expression = text => this.pythonExpression(text, row);
+        let m;
+        if ((m = code.match(/^表示する\s*\((.*)\)$/))) return this.display(m[1], false, row);
+        if ((m = code.match(/^(もし|そうでなくもし)\s*(.+?)\s*ならば\s*:$/))) {
+            return (m[1] === 'もし' ? 'if ' : 'elif ') + expression(m[2]) + ':';
+        }
+        if (/^そうでなければ\s*:$/.test(code)) return 'else:';
+        if ((m = code.match(/^(.+?)\s*の間繰り返す\s*:$/))) return 'while ' + expression(m[1]) + ':';
+        if ((m = code.match(/^(\w+)の各要素(\w+)について繰り返す\s*:$/))) return 'for ' + m[2] + ' in ' + m[1] + ':';
+        if ((m = code.match(/^(\w+)\s*を\s*(.+?)\s*から\s*(.+?)\s*まで\s*(.+?)\s*ずつ(増やし|減らし)ながら繰り返す\s*:$/))) {
+            const [, variable, first, last, stride, direction] = m;
+            if (!/^\d+$/.test(stride) || !BigInt(stride)) throw new Error('刻み幅には正の整数を直接書いてください。');
+            const up = direction === '増やし';
+            const step = up ? BigInt(stride) : -BigInt(stride);
+            const start = expression(first);
+            const stop = this.shiftBound(expression(last), up ? 1n : -1n);
+            const args = step !== 1n ? [start, stop, step] : start === '0' && /^len\(.+\)$/.test(stop) ? [stop] : [start, stop];
+            return 'for ' + variable + ' in range(' + args.join(', ') + '):';
+        }
+        if ((m = code.match(/^関数\s+(\w+)\s*\(([\w,\s]*)\)\s*:$/))) return 'def ' + m[1] + '(' + m[2] + '):';
+        if (code.endsWith('を返す')) return ('return ' + expression(code.slice(0, -3).trim())).trim();
+        if ((m = code.match(/^(\w+)配列に要素を追加する\((.+)\)$/))) return m[1] + '.append(' + expression(m[2]) + ')';
+        if ((m = code.match(/^(\w+)のすべての値を(-?\d+)にする$/))) {
+            if (![...this.names.values()].includes(m[1])) throw new Error('先に配列を作り、要素数を決めてください。');
+            return m[1] + '[:] = [' + m[2] + '] * len(' + m[1] + ')';
+        }
+        return this.statements(code, false, expression);
+    }
+
+    statements(code, toExam, expression) {
+        if (/^(break|continue)$/.test(code)) return code;
+        const parts = this.split(code, toExam ? ';' : ',');
+        return parts.map(part => {
+            if (!/^[A-Za-z_]\w*(?:\s*\[.+\])*\s*(?:(?:[+\-*/%]|\/\/|\*\*|÷|％)?=(?!=)\s*.+|\(.*\))$/.test(part)
+                || (toExam && this.split(part).length > 1)) {
+                throw new Error('未対応の文です。代入、表示、条件分岐、繰り返しの書き方を確認してください。');
+            }
+            return expression(part);
+        }).join(toExam ? ', ' : '; ');
     }
 }
 
-// Export for use in other modules
 window.Converter = Converter;

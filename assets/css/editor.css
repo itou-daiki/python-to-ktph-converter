@@ -95,6 +95,12 @@
 }
 
 /* Scrollbars */
+.CodeMirror-wrap pre.CodeMirror-line,
+.CodeMirror-wrap pre.CodeMirror-line-like {
+    /* Keep wrapped text clear of the fixed 18px scrollbar, including on overlay-scrollbar systems. */
+    padding-right: 22px;
+}
+
 .CodeMirror-vscrollbar,
 .CodeMirror-hscrollbar {
     outline: none;
@@ -250,4 +256,19 @@ li.CodeMirror-hint-active .autocomplete-kind {
 
 #pythonEditor .python-leading-indent-partial {
     background-color: rgba(245, 158, 11, 0.12);
+}
+
+/* One shared marker across both notations, independent of keyboard focus. */
+#commonTestEditor .CodeMirror {
+    line-height: 1.6;
+}
+
+:is(#pythonEditor, #commonTestEditor) .paired-line {
+    background: #163e43;
+    box-shadow: inset 4px 0 #5edbc4;
+}
+
+:is(#pythonEditor, #commonTestEditor) .problem-line {
+    background: #532b2a;
+    box-shadow: inset 4px 0 #ff9279;
 }

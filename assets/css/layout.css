@@ -2,22 +2,29 @@
 .main-content {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr);
-    grid-template-rows: 1fr 1fr;
+    grid-template-areas:
+        "python controls exam"
+        "chart . output";
+    grid-template-rows: repeat(2, max(350px, calc(50vh - 110px)));
     gap: 15px;
-    height: calc(100vh - 200px);
-    min-height: 700px;
-    overflow: hidden;
+    height: auto;
     align-items: stretch;
 }
 
+.main-content:has(#conversionStatus:not(:empty)) {
+    grid-template-areas:
+        "feedback feedback feedback"
+        "python controls exam"
+        "chart . output";
+    grid-template-rows: auto repeat(2, max(350px, calc(50vh - 110px)));
+}
+
 .top-left {
-    grid-column: 1;
-    grid-row: 1;
+    grid-area: python;
 }
 
 .conversion-controls {
-    grid-column: 2;
-    grid-row: 1;
+    grid-area: controls;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -113,18 +120,15 @@
 }
 
 .top-right {
-    grid-column: 3;
-    grid-row: 1;
+    grid-area: exam;
 }
 
 .bottom-left {
-    grid-column: 1;
-    grid-row: 2;
+    grid-area: chart;
 }
 
 .bottom-right {
-    grid-column: 3;
-    grid-row: 2;
+    grid-area: output;
 }
 
 /* Ensure all grid items stretch to full height and have equal dimensions */
@@ -291,6 +295,15 @@
 
 .conversion-target { font-size: 14px; white-space: nowrap; }
 .conversion-feedback {
+    grid-area: feedback;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 5px 10px;
+    background: #fff;
+    border-radius: 4px;
+    flex-wrap: wrap;
     width: 100%;
     color: #174a35;
     font-size: 14px;
@@ -301,7 +314,7 @@
 }
 .conversion-feedback:has(#conversionStatus:empty) { display: none; }
 .conversion-error { color: #94291f; text-align: left; }
-#conversionUndo {
+#problemJump, #conversionUndo {
     background: transparent;
     border: 0;
     color: #174c8c;
@@ -315,3 +328,57 @@
     outline-offset: 2px;
 }
 .title-suffix { white-space: nowrap; }
+
+.container > .controls {
+    margin: 0 0 14px;
+}
+
+.sample-selector {
+    justify-content: center;
+}
+
+#trySearch, .pair-navigation button {
+    background: #fff;
+    color: #174c8c;
+    border: 1px solid #9eb5cf;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#trySearch:hover, .pair-navigation button:enabled:hover {
+    background: #e6f0fa;
+}
+
+#comparison:not([hidden]), .pair-navigation {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+#comparison {
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    padding: 7px 12px;
+    color: #173e42;
+    background: #e1f4f0;
+    border-left: 4px solid #187563;
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.pair-navigation {
+    white-space: nowrap;
+}
+
+.pair-preview {
+    display: none;
+}
+
+#pairHint {
+    flex: 1 1 280px;
+}
+
+.conversion-controls .run-button {
+    padding-inline: 5px;
+}

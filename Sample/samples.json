@@ -141,12 +141,12 @@
       "folder": "linear-search",
       "pythonFile": "python.md",
       "commonTestFile": "common-test.md",
-      "description": "配列を先頭から調べ、見つかった位置を記録",
+      "description": "先頭の添字は0。探す値が見つかると break で止まります。",
       "category": "5. 探索と整列",
       "difficulty": "標準",
       "learningPoints": ["探索", "番兵値", "break"],
-      "tryInput": "8、続けて7",
-      "checkpoint": "position=-1が表す状態を説明できるか"
+      "tryInput": "まず8、もう一度実行して7",
+      "checkpoint": "最後に調べた添字はそれぞれいくつ？"
     },
     {
       "id": "binary-search",

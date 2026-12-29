@@ -43,7 +43,7 @@
         const operators = ["÷", "％", "+", "-", "*", "=", "==", "!=", "<", ">", "<=", ">="];
         
         // Special input notation
-        const specialInputPattern = /【外部からの入力】/;
+        const specialInputPattern = /^【(?:外部から|文字列|実数)の入力】/;
         
         // Tree structure symbols
         const treeSymbols = /^[｜⎿\s]*/;

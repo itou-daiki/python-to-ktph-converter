@@ -6,7 +6,7 @@ class UIManager {
         this.pythonEditor = null;
         this.commonTestEditor = null;
         this.samplesConfig = null;
-        this.sampleAssetVersion = '20260711-samples-20';
+        this.sampleAssetVersion = '20261229-compare';
         this.autocompleteDelay = 120;
         this.autocompleteTimers = new WeakMap();
         this.pythonIndentGuideMarks = [];
@@ -92,7 +92,7 @@ class UIManager {
             lineNumbers: true,
             gutters: ['CodeMirror-linenumbers'],
             // 長い繰り返しの行でも、方向や刻み幅を同じ画面で読めるようにする。
-            lineWrapping: options.mode === 'commontest',
+            lineWrapping: true,
             placeholder: options.placeholder,
             viewportMargin: 10,
             scrollbarStyle: 'native',
@@ -133,6 +133,131 @@ class UIManager {
                 }
             });
         });
+    }
+
+    setupComparison() {
+        this.linePairs = [];
+        this.lineMarks = [];
+        this.editors = [this.pythonEditor, this.commonTestEditor];
+        this.editors.forEach((editor, side) => {
+            editor.on('cursorActivity', () => {
+                if (!editor.hasFocus()) return;
+                const index = this.linePairs.findIndex(pair => pair[side] === editor.getCursor().line);
+                if (index >= 0) this.compareLine(index, side);
+            });
+            editor.on('change', () => {
+                this.resetComparison();
+                this.currentSample = null;
+                this.clearGeneratedUrls();
+                if (side === 0) this.clearOutput();
+                if (side === 1 && this.getCommonTestCode().trim()) {
+                    document.getElementById('conversionStatus').textContent = '「Python へ」で変更を反映できます。';
+                }
+            });
+        });
+        this.bindClick('#previousPair', () => this.compareLine(this.pairIndex - 1));
+        this.bindClick('#nextPair', () => this.compareLine(this.pairIndex + 1));
+    }
+
+    resetComparison() {
+        this.clearMarks();
+        this.linePairs = [];
+        document.getElementById('comparison').hidden = true;
+    }
+
+    clearMarks() {
+        for (const {editor, handle, css} of this.lineMarks) {
+            editor.removeLineClass(handle, 'background', css);
+        }
+        this.lineMarks = [];
+    }
+
+    markLine(editor, line, css, reveal = true) {
+        const handle = editor.addLineClass(line, 'background', css);
+        this.lineMarks.push({editor, handle, css});
+        if (!reveal) return;
+        // Scroll inside the editor only, keeping the paired preview in view on phones.
+        const scroll = editor.getScrollInfo();
+        const top = editor.heightAtLine(line, 'local');
+        const bottom = top + handle.height;
+        if (top < scroll.top || bottom > scroll.top + scroll.clientHeight) {
+            editor.scrollTo(null, Math.max(0, top - scroll.clientHeight / 3));
+        }
+    }
+
+    clearExecutionLine() {
+        if (!this.executionMark) return;
+        this.pythonEditor.removeLineClass(this.executionMark, 'background', 'problem-line');
+        this.executionMark = null;
+    }
+
+    showExecutionLine(line) {
+        if (line > this.pythonEditor.lastLine()) return;
+        const index = this.linePairs.findIndex(pair => pair[0] === line);
+        if (index >= 0) this.compareLine(index);
+        else this.clearMarks();
+        this.executionMark = this.pythonEditor.addLineClass(line, 'background', 'problem-line');
+        this.pythonEditor.scrollIntoView({line, ch: 0}, 16);
+    }
+
+    showProblem(editor, error, action) {
+        this.resetComparison();
+        const status = document.getElementById('conversionStatus');
+        status.classList.add('conversion-error');
+        const side = editor === this.pythonEditor ? 'Python' : '共通表記';
+        status.textContent = action + 'を中止。' + side + '　' + error.message;
+        if (error.sourceLine) {
+            this.markLine(editor, error.sourceLine - 1, 'problem-line');
+            const jump = document.getElementById('problemJump');
+            jump.hidden = false;
+            jump.onclick = () => {
+                editor.setCursor(error.sourceLine - 1, 0);
+                editor.focus();
+                editor.getWrapperElement().scrollIntoView({block: 'center'});
+            };
+        }
+    }
+
+    linkLines(pairs, initial = 0) {
+        this.resetComparison();
+        if (!pairs.length) return;
+        this.linePairs = pairs;
+        document.getElementById('comparison').hidden = false;
+        this.compareLine(Math.max(0, initial));
+    }
+
+    compareLine(index, activeSide = -1) {
+        const pair = this.linePairs[index];
+        if (!pair) return;
+        this.clearMarks();
+        this.pairIndex = index;
+        this.editors.forEach((editor, side) => this.markLine(editor, pair[side], 'paired-line', side !== activeSide));
+        document.getElementById('previousPair').disabled = index === 0;
+        document.getElementById('nextPair').disabled = index === this.linePairs.length - 1;
+        document.getElementById('pairLocation').textContent = 'Python ' + (pair[0] + 1) + '行目 ⇄ 共通表記 ' + (pair[1] + 1) + '行目';
+        const py = this.pythonEditor.getLine(pair[0]).trim();
+        const common = this.commonTestEditor.getLine(pair[1]).trim();
+        document.getElementById('pairPython').textContent = py;
+        document.getElementById('pairCommon').textContent = common;
+        document.getElementById('pairHint').textContent = this.lineHint(window.Converter.scan(py).code, window.Converter.scan(common).code);
+    }
+
+    lineHint(py, common) {
+        if (/\brange\s*\(/.test(py)) return 'range は終点を含みません。「まで」はその値を含み、刻み幅ずつ進みます。';
+        if (/^break\b/.test(py)) return 'break で、いちばん内側の繰り返しを抜けます。';
+        if (common.includes('【外部からの入力】')) return 'この教材では「外部からの入力」を整数として扱います。';
+        if (common.includes('【文字列の入力】')) return '文字列として受け取るので、先頭の 0 も残ります。';
+        if (common.includes('【実数の入力】')) return '実数として受け取るので、小数も入力できます。';
+        if (py.includes('//') || py.includes('%')) return '17 ÷ 5 の商は 3、17 ％ 5 の余りは 2 です。';
+        if (/^if\b/.test(py)) return '条件が成り立つと、次の段の処理を行います。';
+        if (/^elif\b/.test(py)) return '前の条件が成り立たなかったときに、この条件を調べます。';
+        if (/^else:/.test(py)) return 'どの条件も成り立たなかったときの処理です。';
+        if (/^while\b/.test(py)) return '条件が成り立つ間、同じ範囲の処理を繰り返します。';
+        if (/\[/.test(py)) return '添字は原則 0 から始まります。問題文に指定があれば、その指定を優先します。';
+        if (common.includes('⎿')) return '⎿ は、この段の処理がここで終わることを示します。';
+        if (common.includes('｜')) return 'Python の字下げと ｜ が表す範囲を比べましょう。';
+        if (/^print\b/.test(py)) return 'かっこの中の値を実行結果に表示します。';
+        return 'コードを選ぶと、もう一方の対応する行も光ります。';
     }
 
     isLargeEditorChange(change) {
@@ -997,8 +1122,9 @@ class UIManager {
     inferCommonTestValueType(expression, name) {
         const value = expression.trim();
         if (/^\[/.test(value) || /^[A-Z]/.test(name)) return 'list';
+        if (/^【(?:外部から|実数)の入力】/.test(value)) return 'number';
         if (/^(?:整数|実数|要素数|乱数)\s*\(/.test(value) || /^[+-]?\d+(?:\.\d+)?$/.test(value)) return 'number';
-        if (/^(?:文字列)\s*\(/.test(value) || /^["']/.test(value) || value === '【外部からの入力】') return 'string';
+        if (/^(?:文字列)\s*\(/.test(value) || /^["']/.test(value) || value.startsWith('【文字列の入力】')) return 'string';
         return 'value';
     }
 
@@ -1253,8 +1379,9 @@ class UIManager {
     getCommonTestCompletions(context, analysis) {
         return [
             this.createCompletion('表示する()', '表示する(__CURSOR__)', '出力', { aliases: ['print', 'display', '出力'] }),
-            this.createCompletion('【外部からの入力】', '【外部からの入力】', '入力', { aliases: ['input', '入力'] }),
-            this.createCompletion('整数(【外部からの入力】)', '整数(【外部からの入力】)', '整数入力'),
+            this.createCompletion('【外部からの入力】', '【外部からの入力】', '整数入力', { aliases: ['input', '入力'] }),
+            this.createCompletion('【文字列の入力】', '【文字列の入力】', '文字列入力'),
+            this.createCompletion('【実数の入力】', '【実数の入力】', '実数入力'),
             this.createCompletion('整数()', '整数(__CURSOR__)', '整数変換'),
             this.createCompletion('実数()', '実数(__CURSOR__)', '実数変換'),
             this.createCompletion('文字列()', '文字列(__CURSOR__)', '文字列変換'),
@@ -1695,12 +1822,18 @@ class UIManager {
             ? this.samplesConfig.samples.find((item) => item.id === sampleKey)
             : null;
 
+        document.getElementById('trySearch').hidden = Boolean(sample || fallbackMessage);
         if (!sample) {
             descriptionElement.textContent = fallbackMessage;
             descriptionElement.hidden = !fallbackMessage;
             return;
         }
 
+        if (sampleKey === 'linear-search') {
+            descriptionElement.textContent = sample.description + ' ' + sample.tryInput + '。' + sample.checkpoint;
+            descriptionElement.hidden = false;
+            return;
+        }
         const learningPoints = Array.isArray(sample.learningPoints)
             ? sample.learningPoints.join('・')
             : '';
@@ -1726,6 +1859,12 @@ class UIManager {
         this.bindClick('.clear-button', () => this.clearAll());
         this.bindClick('.output-clear-button', () => this.clearOutput());
         this.setupPanelDisplayControls();
+
+        this.bindClick('#trySearch', () => {
+            document.getElementById('sampleSelect').value = 'linear-search';
+            this.updateSampleDescription('linear-search');
+            return this.requestSampleLoad('linear-search');
+        });
 
         // Load sample button
         this.bindClick('.load-sample-button', () => {
@@ -1828,21 +1967,26 @@ class UIManager {
         if (!editor) return;
 
         const original = editor.getValue();
-        const formatted = kind === 'commontest'
-            ? this.formatCommonTestCode(original)
-            : this.formatPythonCode(original);
-
-        editor.setValue(formatted);
+        let formatted;
+        try {
+            formatted = kind === 'commontest' ? this.formatCommonTestCode(original) : this.formatPythonCode(original);
+        } catch (error) {
+            this.showProblem(editor, error, '整形');
+            return;
+        }
+        if (formatted !== original) {
+            editor.replaceRange(formatted, {line: 0, ch: 0}, {line: editor.lastLine(), ch: null}, 'format');
+        }
         this.refreshEditors();
         this.flashButton(buttonElement, '整形済み');
     }
 
     formatPythonCode(code) {
         const lines = code.replace(/\r\n/g, '\n').split('\n');
-        const formatted = lines.map((line) => {
+        const formatted = lines.map((line, index) => {
             const withoutTrailing = line.replace(/\s+$/g, '');
             const normalizedTabs = withoutTrailing.replace(/^\t+/, (tabs) => '    '.repeat(tabs.length));
-            return this.normalizeOperatorSpacing(normalizedTabs);
+            return this.normalizeOperatorSpacing(normalizedTabs, index);
         });
 
         return this.limitBlankLines(formatted).join('\n').trimEnd();
@@ -1850,10 +1994,10 @@ class UIManager {
 
     formatCommonTestCode(code) {
         const lines = code.replace(/\r\n/g, '\n').split('\n');
-        const formatted = lines.map((line) => {
+        const formatted = lines.map((line, index) => {
             const withoutTrailing = line.replace(/\s+$/g, '');
             const normalizedPrefix = this.normalizeCommonPrefix(withoutTrailing);
-            return this.normalizeOperatorSpacing(normalizedPrefix);
+            return this.normalizeOperatorSpacing(normalizedPrefix, index);
         });
 
         return this.limitBlankLines(formatted).join('\n').trimEnd();
@@ -1884,58 +2028,21 @@ class UIManager {
         return `${symbols.join(' ')} ${body}`;
     }
 
-    normalizeOperatorSpacing(line) {
-        let result = '';
-        let segment = '';
-        let quote = null;
-
-        const flushSegment = () => {
-            if (!segment) return;
-            result += this.formatCodeSegment(segment);
-            segment = '';
-        };
-
-        for (let index = 0; index < line.length; index++) {
-            const char = line[index];
-            const previous = line[index - 1];
-
-            if (!quote && char === '#') {
-                flushSegment();
-                const hasCodeBeforeComment = line.slice(0, index).trim().length > 0;
-                result = hasCodeBeforeComment ? result.trimEnd() + '  ' : result;
-                result += line.slice(index);
-                return result;
-            }
-
-            if ((char === '"' || char === "'") && previous !== '\\') {
-                if (!quote) {
-                    flushSegment();
-                    quote = char;
-                    result += char;
-                    continue;
-                }
-
-                if (quote === char) {
-                    quote = null;
-                    result += char;
-                    continue;
-                }
-            }
-
-            if (quote) {
-                result += char;
-            } else {
-                segment += char;
-            }
-        }
-
-        flushSegment();
-        return result;
+    normalizeOperatorSpacing(line, index) {
+        return window.converter.atLine(index + 1, () => {
+            const {code, comment, restore} = window.Converter.scan(line);
+            const formatted = restore(this.formatCodeSegment(code));
+            if (!comment) return formatted;
+            return (formatted.trim() ? formatted.trimEnd() + '  ' : formatted) + comment;
+        });
     }
 
     formatCodeSegment(segment) {
-        let normalized = segment;
-        normalized = normalized.replace(/\s*(==|!=|<=|>=|\+=|-=|\*=|\/=|%=|\/\/|\*\*|=|<|>|\+|-|\*|\/|%|％|÷)\s*/g, ' $1 ');
+        // Match signed exponents and the longest operators before considering their parts.
+        let normalized = segment.replace(
+            /(?:\d+\.?\d*|\.\d+)[eE][+-]\d+|\s*(\/\/=?|\*\*=?|<<=?|>>=?|:=|==|!=|<=|>=|[+\-*/%÷％&|^@]=|[=<>+\-*/%％÷])\s*/g,
+            (token, op) => op ? ' ' + op + ' ' : token
+        );
         normalized = normalized.replace(/\s*,\s*/g, ', ');
         normalized = normalized.replace(/\s+([,):\]])/g, '$1');
         normalized = normalized.replace(/([(\[])\s+/g, '$1');
@@ -1943,6 +2050,7 @@ class UIManager {
         normalized = normalized.replace(/([=<>!+\-*/%])\s*-\s+([A-Za-z_]\w*|\d+(?:\.\d+)?)/g, '$1 -$2');
         normalized = normalized.replace(/([,:])\s*-\s+([A-Za-z_]\w*|\d+(?:\.\d+)?)/g, '$1 -$2');
         normalized = normalized.replace(/\b(return|yield)\s+-\s+([A-Za-z_]\w*|\d+(?:\.\d+)?)/g, '$1 -$2');
+        normalized = normalized.replace(/(を|から)\s+([+-])\s+(?=\d)/g, '$1 $2');
         normalized = normalized.replace(/\s{2,}/g, ' ');
         const leading = segment.match(/^\s*/)[0];
         const trimmed = normalized.trimStart();
@@ -2042,11 +2150,13 @@ class UIManager {
         const shareUrlLink = document.getElementById('shareUrlLink');
         if (shareUrlLink) {
             shareUrlLink.hidden = true;
+            shareUrlLink.removeAttribute('href');
         }
 
         const pythonTutorLink = document.getElementById('pythonTutorLink');
         if (pythonTutorLink) {
             pythonTutorLink.hidden = true;
+            pythonTutorLink.removeAttribute('href');
         }
     }
 
@@ -2072,6 +2182,7 @@ class UIManager {
      * Clear output only
      */
     clearOutput() {
+        this.clearExecutionLine();
         document.getElementById('output').textContent = '';
     }
 
@@ -2087,6 +2198,43 @@ class UIManager {
         }
 
         return this.loadSampleCode(sampleKey);
+    }
+
+    async readSample(sample) {
+        if (!sample.folder || !sample.pythonFile || !sample.commonTestFile) {
+            throw new Error('サンプル設定に必要なファイル情報がありません');
+        }
+
+        const [pythonResponse, commonTestResponse] = await Promise.all([
+            fetch(`Sample/${sample.folder}/${sample.pythonFile}?v=${this.sampleAssetVersion}`),
+            fetch(`Sample/${sample.folder}/${sample.commonTestFile}?v=${this.sampleAssetVersion}`)
+        ]);
+        if (!pythonResponse.ok || !commonTestResponse.ok) {
+            throw new Error(`サンプルファイルの取得に失敗しました (${pythonResponse.status}/${commonTestResponse.status})`);
+        }
+
+        const [pythonContent, commonTestContent] = await Promise.all([
+            pythonResponse.text(),
+            commonTestResponse.text()
+        ]);
+        const pythonCodeMatch = pythonContent.match(/```python\r?\n([\s\S]*?)\r?\n```/);
+        const commonTestCodeMatch = commonTestContent.match(/```\r?\n([\s\S]*?)\r?\n```/);
+        if (!pythonCodeMatch || !commonTestCodeMatch) {
+            throw new Error('サンプル内のコードブロックを読み取れませんでした');
+        }
+
+        return {pythonCode: pythonCodeMatch[1], commonCode: commonTestCodeMatch[1]};
+    }
+
+    linkSample(sample) {
+        this.currentSample = sample.id;
+        document.getElementById('sampleSelect').value = sample.id;
+        this.updateSampleDescription(sample.id);
+        const check = new window.Converter();
+        check.pythonToCommonTest(this.getPythonCode());
+        const pairs = check.linePairs;
+        this.linkLines(pairs, pairs.findIndex(([line]) => /^for /.test(this.pythonEditor.getLine(line))));
+        document.getElementById('conversionStatus').textContent = '';
     }
 
     /**
@@ -2105,33 +2253,13 @@ class UIManager {
         }
 
         try {
-            console.log('Loading sample:', sample.title);
+            const before = [this.getPythonCode(), this.getCommonTestCode()];
 
-            if (!sample.folder || !sample.pythonFile || !sample.commonTestFile) {
-                throw new Error('サンプル設定に必要なファイル情報がありません');
-            }
-
-            const [pythonResponse, commonTestResponse] = await Promise.all([
-                fetch(`Sample/${sample.folder}/${sample.pythonFile}?v=${this.sampleAssetVersion}`),
-                fetch(`Sample/${sample.folder}/${sample.commonTestFile}?v=${this.sampleAssetVersion}`)
-            ]);
-            if (!pythonResponse.ok || !commonTestResponse.ok) {
-                throw new Error(`サンプルファイルの取得に失敗しました (${pythonResponse.status}/${commonTestResponse.status})`);
-            }
-
-            const [pythonContent, commonTestContent] = await Promise.all([
-                pythonResponse.text(),
-                commonTestResponse.text()
-            ]);
-            const pythonCodeMatch = pythonContent.match(/```python\r?\n([\s\S]*?)\r?\n```/);
-            const commonTestCodeMatch = commonTestContent.match(/```\r?\n([\s\S]*?)\r?\n```/);
-            if (!pythonCodeMatch || !commonTestCodeMatch) {
-                throw new Error('サンプル内のコードブロックを読み取れませんでした');
-            }
-
-            const pythonCode = pythonCodeMatch[1];
+            const {pythonCode, commonCode} = await this.readSample(sample);
+            if (before[0] !== this.getPythonCode() || before[1] !== this.getCommonTestCode()) return false;
             this.pythonEditor.setValue(pythonCode);
-            this.commonTestEditor.setValue(commonTestCodeMatch[1]);
+            this.commonTestEditor.setValue(commonCode);
+            this.linkSample(sample);
             this.clearOutput();
             this.clearGeneratedUrls();
 
@@ -2155,34 +2283,21 @@ class UIManager {
         const pythonCode = this.pythonEditor.getValue();
         const commonTestCode = this.commonTestEditor.getValue();
         
-        console.log('shareCode called');
-        console.log('Python code length:', pythonCode.length);
-        console.log('Common test code length:', commonTestCode.length);
-        
-        // Determine the initial direction from the populated editor.
-        let direction = 'python-to-common';
-        if (commonTestCode && !pythonCode) {
-            direction = 'common-to-python';
+        if (!pythonCode.trim() && !commonTestCode.trim()) {
+            alert('共有するコードを入力してください。');
+            return;
         }
-        
         const data = {
             python: pythonCode,
             common: commonTestCode,
-            direction: direction
+            direction: commonTestCode && !pythonCode ? 'common-to-python' : 'python-to-common',
+            sample: this.currentSample || undefined
         };
-        
-        console.log('Data to encode:', data);
-        
-        const jsonString = JSON.stringify(data);
-        console.log('JSON string length:', jsonString.length);
-        
-        const encodedString = encodeURIComponent(jsonString);
-        console.log('Encoded string length:', encodedString.length);
-        
-        // Use Base64 encoding that can handle Unicode characters
-        const utf8Bytes = new TextEncoder().encode(jsonString);
-        const base64String = btoa(String.fromCharCode(...utf8Bytes));
-        
+        const bytes = new TextEncoder().encode(JSON.stringify(data));
+        let binary = '';
+        for (const byte of bytes) binary += String.fromCharCode(byte);
+        const base64String = btoa(binary);
+
         // Convert to URL-safe Base64 to avoid issues with +, /, and = characters
         const compressed = base64String
             .replace(/\+/g, '-')    // Replace + with -
@@ -2209,30 +2324,6 @@ class UIManager {
         if (shareUrlLink) {
             shareUrlLink.href = url;
             shareUrlLink.hidden = false;
-        }
-        
-        
-        // Test immediate decode to verify
-        try {
-            // Convert back from URL-safe Base64
-            let base64ForDecode = compressed
-                .replace(/-/g, '+')    // Replace - with +
-                .replace(/_/g, '/');   // Replace _ with /
-            
-            // Add padding if needed
-            while (base64ForDecode.length % 4) {
-                base64ForDecode += '=';
-            }
-            
-            const binaryString = atob(base64ForDecode);
-            const bytes = new Uint8Array(binaryString.length);
-            for (let i = 0; i < binaryString.length; i++) {
-                bytes[i] = binaryString.charCodeAt(i);
-            }
-            const testDecode = JSON.parse(new TextDecoder().decode(bytes));
-            console.log('Test decode successful:', testDecode);
-        } catch (e) {
-            console.error('Test decode failed:', e);
         }
     }
 
@@ -2312,92 +2403,49 @@ class UIManager {
      * Load code from URL
      */
     async loadFromUrl() {
-        console.log('loadFromUrl called');
-        console.log('Current URL hash:', window.location.hash);
-        
-        if (window.location.hash) {
-            try {
-                const compressed = window.location.hash.substring(1);
-                console.log('Compressed data:', compressed);
-                
-                // Convert back from URL-safe Base64
-                let base64ForDecode = compressed
-                    .replace(/-/g, '+')    // Replace - with +
-                    .replace(/_/g, '/');   // Replace _ with /
-                
-                // Add padding if needed
-                while (base64ForDecode.length % 4) {
-                    base64ForDecode += '=';
-                }
-                
-                // Decode the data
-                const binaryString = atob(base64ForDecode);
-                const bytes = new Uint8Array(binaryString.length);
-                for (let i = 0; i < binaryString.length; i++) {
-                    bytes[i] = binaryString.charCodeAt(i);
-                }
-                const decodedData = new TextDecoder().decode(bytes);
-                console.log('Decoded data:', decodedData);
-                
-                const data = JSON.parse(decodedData);
-                console.log('Parsed data:', data);
-                
-                // Check if editors are available, wait if not
-                if (!this.pythonEditor || !this.commonTestEditor) {
-                    console.log('Editors not initialized yet, waiting...');
-                    let retries = 0;
-                    while ((!this.pythonEditor || !this.commonTestEditor) && retries < 50) {
-                        await new Promise(resolve => setTimeout(resolve, 100));
-                        retries++;
-                    }
-                    
-                    if (!this.pythonEditor || !this.commonTestEditor) {
-                        console.error('Editors still not available after waiting');
+        const hash = window.location.hash;
+        if (!hash) return;
+        try {
+            const binary = atob(hash.slice(1).replace(/-/g, '+').replace(/_/g, '/'));
+            const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+            const data = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes));
+            if ((data.python !== undefined && typeof data.python !== 'string') ||
+                (data.common !== undefined && typeof data.common !== 'string') ||
+                (!data.python && !data.common)) throw new Error('コードがありません。');
+            if ((this.getPythonCode() || this.getCommonTestCode()) &&
+                !window.confirm('現在の入力を共有URLのコードで置き換えますか？')) return;
+            this.pythonEditor.setValue(data.python || '');
+            this.commonTestEditor.setValue(data.common || '');
+            this.refreshEditors();
+            if (window.flowchartGenerator && data.python) window.flowchartGenerator.generateFlowchart(data.python);
+            if (!data.python || !data.common) return;
+
+            // Trust neither a shared sample id nor the relative positions of two drafts.
+            const sample = this.samplesConfig.samples.find(item => item.id === data.sample);
+            if (sample) {
+                try {
+                    const {pythonCode, commonCode} = await this.readSample(sample);
+                    if (hash !== window.location.hash || this.getPythonCode() !== data.python ||
+                        this.getCommonTestCode() !== data.common) return;
+                    if (pythonCode === data.python && commonCode === data.common) {
+                        this.linkSample(sample);
                         return;
                     }
-                }
-                
-                console.log('Editors are ready, loading data...');
-                
-                if (data.python) {
-                    console.log('Loading Python code:', data.python.substring(0, 100) + '...');
-                    this.pythonEditor.setValue(data.python);
-                    console.log('Python code loaded successfully');
-                }
-                if (data.common) {
-                    console.log('Loading Common Test code:', data.common.substring(0, 100) + '...');
-                    this.commonTestEditor.setValue(data.common);
-                    console.log('Common Test code loaded successfully');
-                }
-                if (data.direction) {
-                    console.log('Loaded direction from URL:', data.direction);
-                }
-                
-                // Refresh editors to ensure proper display
-                setTimeout(() => {
-                    this.refreshEditors();
-                }, 100);
-                
-                if (window.flowchartGenerator && data.python) {
-                    console.log('Generating flowchart...');
-                    setTimeout(async () => {
-                        try {
-                            await window.flowchartGenerator.generateFlowchart(data.python);
-                            console.log('Flowchart generated successfully');
-                        } catch (error) {
-                            console.error('Flowchart generation error:', error);
-                        }
-                    }, 300);
-                }
-                
-                console.log('URL loading completed successfully');
-            } catch (e) {
-                console.error('Failed to load from URL:', e);
-                console.error('Hash content:', window.location.hash);
-                alert('URLからのデータ読み込みに失敗しました: ' + e.message);
+                } catch { /* The embedded drafts still work without the original sample files. */ }
             }
-        } else {
-            console.log('No hash found in URL');
+            const check = new window.Converter();
+            for (const toExam of [true, false]) {
+                try {
+                    const matches = toExam ? check.pythonToCommonTest(data.python) === data.common
+                        : check.commonTestToPython(data.common) === data.python;
+                    if (!matches) continue;
+                    this.linkLines(check.linePairs);
+                    document.getElementById('conversionStatus').textContent = '';
+                    break;
+                } catch { /* Leave both shared drafts editable. */ }
+            }
+        } catch {
+            alert('共有URLを読み込めませんでした。URLが途中で切れていないか確認してください。');
         }
     }
 
