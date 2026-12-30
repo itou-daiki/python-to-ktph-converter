@@ -22,9 +22,9 @@ class FlowchartGenerator {
                     useMaxWidth: false,  // Allow diagram to use natural width
                     htmlLabels: false,  // Use text labels to avoid HTML parsing issues
                     curve: 'linear',
-                    padding: 18,
-                    nodeSpacing: 44,
-                    rankSpacing: 38
+                    padding: 14,
+                    nodeSpacing: 32,
+                    rankSpacing: 32
                 },
                 fontFamily: 'arial',
                 themeCSS: '.edgeLabel text { paint-order: stroke; stroke: #f7f9fc; stroke-width: 4px; stroke-linejoin: round; }',
@@ -35,7 +35,7 @@ class FlowchartGenerator {
                     lineColor: '#2f73d4',
                     edgeLabelBackground: '#f7f9fc',
                     fontFamily: 'arial',
-                    fontSize: '13px'
+                    fontSize: '14px'
                 },
                 gantt: {
                     useMaxWidth: false
@@ -99,6 +99,7 @@ class FlowchartGenerator {
      * Parse code structure and generate proper branching flowchart
      */
     parseCodeStructure(sourceLines) {
+        this.nodeLines = new Map();
         // Validate on the original line numbers, before skipping comments or slicing blocks.
         const converter = new window.Converter();
         const lines = sourceLines.map((raw, i) => converter.atLine(i + 1, () => {
@@ -107,6 +108,7 @@ class FlowchartGenerator {
             const range = converter.parseRange(text);
             return {
                 line: restore(text),
+                sourceLine: i,
                 indentLevel: this.getIndentLevel(raw),
                 rangeLoop: range && this.rangeLabels(range, restore)
             };
@@ -124,6 +126,9 @@ class FlowchartGenerator {
         
         while (i < lines.length) {
             const {line, indentLevel, rangeLoop} = lines[i];
+            // Bind the range header to its test, not to the synthetic initialisation.
+            const id = 'N' + (nodeCounter.value + (rangeLoop ? 2 : 1));
+            this.nodeLines.set(id, lines[i].sourceLine);
             
             if (line === 'break' || line === 'continue') {
                 // A jump may be the only statement of a branch. Give it its own inbound edge.
@@ -304,6 +309,7 @@ class FlowchartGenerator {
                 if (!isFirstBranch) {
                     nodeCounter.value++;
                     currentConditionNode = 'N' + nodeCounter.value;
+                    this.nodeLines.set(currentConditionNode, lines[branch.index].sourceLine);
                 }
 
                 const rawText = isFirstBranch
@@ -526,10 +532,10 @@ class FlowchartGenerator {
 
     getFlowchartStyles() {
         return [
-            '    classDef terminal fill:#2f73d4,stroke:#2f73d4,color:#ffffff;',
-            '    classDef process fill:#2f73d4,stroke:#2f73d4,color:#ffffff;',
-            '    classDef decision fill:#2f73d4,stroke:#2f73d4,color:#ffffff;',
-            '    classDef io fill:#2f73d4,stroke:#2f73d4,color:#ffffff;',
+            '    classDef terminal fill:#075bb8,stroke:#075bb8,color:#ffffff;',
+            '    classDef process fill:#f5f8fc,stroke:#778fa8,color:#142944;',
+            '    classDef decision fill:#fff2db,stroke:#ae4309,color:#762f09;',
+            '    classDef io fill:#e8f2ff,stroke:#075bb8,color:#07468d;',
             '    classDef junction fill:transparent,stroke:transparent,color:transparent;'
         ].join('\n') + '\n';
     }
@@ -759,6 +765,14 @@ class FlowchartGenerator {
             this.applyZoom();
             this.centerFlowchartViewport();
             this.updateControlState();
+            this.nodesByLine = new Map();
+            for (const node of this.renderedSvgElement.querySelectorAll('.node')) {
+                const id = node.id.match(/^(?:flowchart-)?(N\d+)(?:-|$)/)?.[1];
+                const line = this.nodeLines.get(id);
+                if (line !== undefined) this.nodesByLine.set(line, node);
+            }
+            const ui = window.uiManager;
+            this.highlightLine(ui?.linePairs[ui.pairIndex]?.[0]);
             
             console.log('Flowchart rendered successfully');
         } catch (error) {
@@ -789,10 +803,27 @@ class FlowchartGenerator {
         }
     }
 
-    /**
-     * Clear flowchart
-     */
+    // Move only the diagram viewport. A control line such as "else" has no separate node.
+    highlightLine(line) {
+        const node = this.nodesByLine?.get(line);
+        if (this.highlighted === node) return;
+        this.highlighted?.classList.remove('paired-node');
+        this.highlighted = node;
+        if (!node) return;
+        node.classList.add('paired-node');
+        const frame = document.getElementById('flowchart');
+        const box = frame.getBoundingClientRect();
+        const target = node.getBoundingClientRect();
+        if (target.top < box.top || target.bottom > box.bottom || target.top > box.top + frame.clientHeight / 2) {
+            frame.scrollTop += target.top - box.top + target.height / 2 - Math.max(target.height / 2 + 16, 72);
+        }
+        if (target.left < box.left || target.right > box.right) {
+            frame.scrollLeft += target.left - box.left + (target.width - frame.clientWidth) / 2;
+        }
+    }
+
     clearFlowchart() {
+        this.nodesByLine = this.highlighted = null;
         this.renderVersion++;
         document.getElementById('flowchart').innerHTML = '';
         this.renderedSvgElement = null;

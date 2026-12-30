@@ -4,24 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Python ⇄ 共通テスト用プログラム表記 変換ツール</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%232c3e50'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-size='24' fill='white' font-family='Arial, sans-serif'%3EPy%3C/text%3E%3C/svg%3E">
-    
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23075bb8'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-size='24' fill='white' font-family='Arial, sans-serif'%3EPy%3C/text%3E%3C/svg%3E">
+
     <!-- External CSS Libraries -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/material-darker.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/addon/hint/show-hint.min.css">
-    
+
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="assets/css/main.css?v=20260711-samples-20">
-    <link rel="stylesheet" href="assets/css/components.css?v=20261230-drafts">
-    <link rel="stylesheet" href="assets/css/layout.css?v=20261230-range">
-    <link rel="stylesheet" href="assets/css/editor.css?v=20261229-compare">
-    <link rel="stylesheet" href="assets/css/modal.css?v=20260711-classroom">
-    <link rel="stylesheet" href="assets/css/responsive.css?v=20261229-compare">
-    <link rel="stylesheet" href="assets/css/commontest-highlight.css?v=20260711-classroom-a11y">
-    <link rel="stylesheet" href="assets/css/info-sections.css?v=20260711-css-cleanup">
-    <link rel="stylesheet" href="assets/css/print.css?v=20261230-drafts">
-    
+    <link rel="stylesheet" href="assets/css/dit-foundation.css">
+    <link rel="stylesheet" href="assets/css/main.css?v=20261230-studio">
+    <link rel="stylesheet" href="assets/css/components.css?v=20261230-studio">
+    <link rel="stylesheet" href="assets/css/layout.css?v=20261230-studio">
+    <link rel="stylesheet" href="assets/css/editor.css?v=20261230-studio">
+    <link rel="stylesheet" href="assets/css/modal.css?v=20261230-studio">
+    <link rel="stylesheet" href="assets/css/responsive.css?v=20261230-studio">
+    <link rel="stylesheet" href="assets/css/commontest-highlight.css?v=20261230-studio">
+    <link rel="stylesheet" href="assets/css/info-sections.css?v=20261230-studio">
+    <link rel="stylesheet" href="assets/css/print.css?v=20261230-studio">
+
     <!-- External JavaScript Libraries -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/python/python.min.js"></script>
@@ -35,43 +36,38 @@
 <body>
     <div class="visually-hidden" id="appStatus" role="status" aria-live="polite" aria-atomic="true"></div>
 
-    <!-- Header -->
     <header>
-        <h1><a class="header-title-link" href="./">Python ⇄ 共通テスト用プログラム表記 <span class="title-suffix">変換ツール</span></a></h1>
-        <p>Created by Dit-Lab.(Daiki ITO)・Shinichi UEGAKI・Takumi MATSUSHIMA・Yuki AKIYOSHI</p>
+        <div class="heading">
+            <h1><span class="app-mark" aria-hidden="true">Py</span><span>Python ⇄ <span class="title-line">共通テスト用プログラム表記</span></span></h1>
+            <p class="credits"><span>Created by Dit-Lab.(Daiki ITO)</span>・<span>Shinichi UEGAKI</span>・<span>Takumi MATSUSHIMA</span>・<span>Yuki AKIYOSHI</span></p>
+        </div>
+        <nav class="header-nav" aria-label="資料と保存">
+            <button type="button" id="showReference" aria-label="対応表" title="対応表"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></svg><span>対応表</span></button>
+            <button type="button" id="showShare" aria-label="共有" title="共有"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2m3 4a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg><span>共有</span></button>
+            <button type="button" id="printCode" aria-label="原稿と実行結果を印刷" title="原稿と実行結果を印刷"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 8V3h12v5M6 17H2V8h20v9h-4M6 14h12v7H6zM17 11h1"/></svg><span>印刷</span></button>
+        </nav>
     </header>
 
-    <!-- Main Container -->
-    <div class="container">
-        <!-- Controls -->
+    <main class="container">
         <div class="controls">
             <div class="sample-selector">
-                <label for="sampleSelect">サンプル:</label>
+                <label for="sampleSelect">例題</label>
                 <select id="sampleSelect">
-                    <option value="">サンプルを選択</option>
+                    <option value="">例題を選択</option>
                 </select>
-                <button class="load-sample-button" type="button" title="選択したサンプルを読み込む">読込</button>
+                <button class="load-sample-button" type="button" aria-label="選択した例題を読み込む">読込</button>
                 <button id="trySearch" type="button">線形探索を試す</button>
-                <span class="sample-description" id="sampleDescription" aria-live="polite" hidden></span>
+                <button class="clear-button" type="button" title="両方の原稿と結果を消去" aria-label="全消去"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7"/></svg><span>全消去</span></button>
             </div>
+            <p class="sample-description" id="sampleDescription" aria-live="polite" hidden></p>
         </div>
 
-        <section id="comparison" aria-label="対応する行を比べる" hidden>
-            <div class="pair-navigation">
-                <button id="previousPair" type="button" aria-label="前の対応行">前へ</button>
-                <strong id="pairLocation" aria-live="polite"></strong>
-                <button id="nextPair" type="button" aria-label="次の対応行">次へ</button>
-            </div>
-            <div class="pair-preview"><code id="pairPython"></code><code id="pairCommon"></code></div>
-            <span id="pairHint"></span>
-        </section>
-
-        <!-- Main Content Grid -->
         <div class="main-content">
             <!-- Top Left: Python Code -->
-            <div class="panel top-left">
+            <div class="panel editor top-left">
                 <div class="panel-header editor-panel-header">
-                    <span class="panel-title">Python</span>
+                    <h2 class="panel-title">Python</h2>
+                    <span class="editing" hidden>編集中</span>
                     <div class="panel-actions editor-toolbar" role="group" aria-label="Pythonエディタ操作">
                         <div class="content-zoom-controls" role="group" aria-label="Python文字サイズ">
                             <button class="content-zoom-button" type="button" data-content-kind="python" data-content-zoom-action="decrease" title="Pythonの文字を縮小" aria-label="Pythonの文字を縮小">−</button>
@@ -80,38 +76,17 @@
                         </div>
                         <button class="format-button python-format-button" type="button" title="Pythonコードを整形">整形</button>
                         <button class="copy-button python-copy-button" type="button" title="Pythonコードをコピー" aria-label="Pythonコードをコピー">コピー</button>
-                        <button class="panel-action-button panel-expand-button" type="button" data-panel-kind="python" title="Pythonエディタの編集領域を拡大" aria-label="Pythonエディタの編集領域を拡大" aria-pressed="false">⤢</button>
+                        <button class="panel-action-button panel-expand-button" type="button" data-panel-kind="python" title="Pythonエディタの編集領域を拡大" aria-label="Pythonエディタの編集領域を拡大" aria-pressed="false">拡大</button>
                     </div>
                 </div>
                 <div id="pythonEditor"></div>
             </div>
-            
-            <!-- Conversion Controls -->
-            <div class="conversion-controls">
-                <button class="convert-button-right" type="button" title="Pythonから共通テスト用プログラム表記へ変換" aria-label="Pythonから共通テスト用プログラム表記へ変換">
-                    <span class="conversion-icon conversion-icon-horizontal" aria-hidden="true">→</span>
-                    <span class="conversion-icon conversion-icon-vertical" aria-hidden="true">↓</span>
-                    <span class="conversion-target">共通表記へ</span>
-                </button>
-                <button class="convert-button-left" type="button" title="共通テスト用プログラム表記からPythonへ変換" aria-label="共通テスト用プログラム表記からPythonへ変換">
-                    <span class="conversion-icon conversion-icon-horizontal" aria-hidden="true">←</span>
-                    <span class="conversion-icon conversion-icon-vertical" aria-hidden="true">↑</span>
-                    <span class="conversion-target">Python へ</span>
-                </button>
-                <button class="run-button" type="button" title="Pythonコードを実行">Pythonを実行</button>
-                <button class="clear-button" type="button" title="入力・フローチャート・実行結果をすべて消去">全消去</button>
-            </div>
-            
-            <div class="conversion-feedback">
-                <p id="conversionStatus" role="status"></p>
-                <button type="button" id="problemJump" hidden>その行を直す</button>
-                <button type="button" id="conversionUndo" hidden>変換を戻す</button>
-            </div>
 
             <!-- Top Right: Common Test Notation -->
-            <div class="panel top-right">
+            <div class="panel editor top-right">
                 <div class="panel-header editor-panel-header">
-                    <span class="panel-title">共通テスト用プログラム表記</span>
+                    <h2 class="panel-title">共通<span class="full-name">テスト用プログラム</span>表記</h2>
+                    <span class="editing" hidden>編集中</span>
                     <div class="panel-actions editor-toolbar" role="group" aria-label="共通テスト用プログラム表記エディタ操作">
                         <div class="content-zoom-controls" role="group" aria-label="共通テスト用プログラム表記の文字サイズ">
                             <button class="content-zoom-button" type="button" data-content-kind="commontest" data-content-zoom-action="decrease" title="共通テスト用プログラム表記の文字を縮小" aria-label="共通テスト用プログラム表記の文字を縮小">−</button>
@@ -120,31 +95,41 @@
                         </div>
                         <button class="format-button common-format-button" type="button" title="共通テスト用プログラム表記を整形">整形</button>
                         <button class="copy-button common-copy-button" type="button" title="共通テスト用プログラム表記をコピー" aria-label="共通テスト用プログラム表記をコピー">コピー</button>
-                        <button class="panel-action-button panel-expand-button" type="button" data-panel-kind="commontest" title="共通テスト用プログラム表記エディタの編集領域を拡大" aria-label="共通テスト用プログラム表記エディタの編集領域を拡大" aria-pressed="false">⤢</button>
+                        <button class="panel-action-button panel-expand-button" type="button" data-panel-kind="commontest" title="共通テスト用プログラム表記エディタの編集領域を拡大" aria-label="共通テスト用プログラム表記エディタの編集領域を拡大" aria-pressed="false">拡大</button>
                     </div>
                 </div>
                 <div id="commonTestEditor"></div>
             </div>
-            
-            <!-- Bottom Left: Flowchart -->
-            <div class="panel bottom-left">
-                <div class="panel-header">
-                    <span class="panel-title">フローチャート</span>
-                    <div class="flowchart-toolbar" role="group" aria-label="フローチャート操作">
-                        <button class="flowchart-tool-button flowchart-zoom-out-button" type="button" title="縮小" aria-label="フローチャートを縮小">−</button>
-                        <button class="flowchart-tool-button flowchart-zoom-reset-button" type="button" title="100%に戻す" aria-label="フローチャートの倍率を100%に戻す">100%</button>
-                        <button class="flowchart-tool-button flowchart-zoom-in-button" type="button" title="拡大" aria-label="フローチャートを拡大">＋</button>
-                        <button class="flowchart-tool-button flowchart-save-button" type="button" title="PNG画像として保存" aria-label="フローチャートをPNG画像として保存">PNG</button>
-                        <button class="flowchart-tool-button panel-expand-button" type="button" data-panel-kind="flowchart" title="フローチャートの表示領域を拡大" aria-label="フローチャートの表示領域を拡大" aria-pressed="false">⤢</button>
+
+            <div class="conversion-controls">
+                <button class="convert-button-right" type="button" aria-label="Pythonから共通テスト用プログラム表記へ変換">
+                    共通表記へ <span class="horizontal" aria-hidden="true">→</span><span class="vertical" aria-hidden="true">↓</span>
+                </button>
+                <button class="convert-button-left" type="button" aria-label="共通テスト用プログラム表記からPythonへ変換">
+                    <span class="horizontal" aria-hidden="true">←</span><span class="vertical" aria-hidden="true">↑</span> Python へ
+                </button>
+                <section id="comparison" aria-label="対応する行を比べる" hidden>
+                    <div class="pair-navigation">
+                        <button id="previousPair" type="button" aria-label="前の対応行">‹ 前へ</button>
+                        <strong id="pairLocation" class="dit-numbers" aria-live="polite"></strong>
+                        <button id="nextPair" type="button" aria-label="次の対応行">次へ ›</button>
                     </div>
+                    <div class="pair-preview"><code id="pairPython"></code><code id="pairCommon"></code></div>
+                    <span id="pairHint"></span>
+                </section>
+                <div class="conversion-feedback">
+                    <p id="conversionStatus" role="status"></p>
+                    <button type="button" id="problemJump" hidden>その行を直す</button>
+                    <button type="button" id="conversionUndo" hidden>変換を戻す</button>
                 </div>
-                <div id="flowchart"></div>
+                <p class="empty-guide">どちらかにコードを入力し、変換先を選びます。</p>
             </div>
-            
-            <!-- Bottom Right: Execution Output -->
+
+            <!-- Python: Execution Output -->
             <div class="panel bottom-right">
                 <div class="panel-header">
-                    <span class="panel-title">実行結果</span>
+                    <button class="run-button dit-action" type="button">Pythonを実行</button>
+                    <h2 class="panel-title">実行結果</h2>
                     <div class="panel-actions output-toolbar" role="group" aria-label="実行結果操作">
                         <div class="content-zoom-controls" role="group" aria-label="実行結果の文字サイズ">
                             <button class="content-zoom-button" type="button" data-content-kind="output" data-content-zoom-action="decrease" title="実行結果の文字を縮小" aria-label="実行結果の文字を縮小">−</button>
@@ -152,38 +137,52 @@
                             <button class="content-zoom-button" type="button" data-content-kind="output" data-content-zoom-action="increase" title="実行結果の文字を拡大" aria-label="実行結果の文字を拡大">＋</button>
                         </div>
                         <button class="copy-button output-clear-button" type="button" title="実行結果をクリア">クリア</button>
-                        <button class="panel-action-button panel-expand-button" type="button" data-panel-kind="output" title="実行結果の表示領域を拡大" aria-label="実行結果の表示領域を拡大" aria-pressed="false">⤢</button>
+                        <button class="panel-action-button panel-expand-button" type="button" data-panel-kind="output" title="実行結果の表示領域を拡大" aria-label="実行結果の表示領域を拡大" aria-pressed="false">拡大</button>
                     </div>
                 </div>
-                <div id="output" role="status" aria-label="Pythonの実行結果"></div>
+                <div id="output" tabindex="0" role="status" aria-label="Pythonの実行結果"></div>
             </div>
-        </div>
-
-        <!-- Share Section -->
-        <div class="share-section">
-            <div class="panel-header">共有URL</div>
-            <div class="url-row">
-                <button class="url-generate-button share-generate-button" type="button">URL生成</button>
-                <input type="text" id="shareUrl" readonly aria-label="共有URL" placeholder="両方のコードを含む共有URL">
-                <a class="url-open-link" href="#" id="shareUrlLink" target="_blank" hidden>🔗開く</a>
-                <button class="url-copy-button share-copy-button" type="button">📋 コピー</button>
+            <!-- Diagram: Flowchart -->
+            <div class="panel bottom-left">
+                <div class="panel-header">
+                    <h2 class="panel-title">フローチャート</h2>
+                    <div class="flowchart-toolbar" role="group" aria-label="フローチャート操作">
+                        <button class="flowchart-tool-button flowchart-zoom-out-button" type="button" title="縮小" aria-label="フローチャートを縮小">−</button>
+                        <button class="flowchart-tool-button flowchart-zoom-reset-button" type="button" title="100%に戻す" aria-label="フローチャートの倍率を100%に戻す">100%</button>
+                        <button class="flowchart-tool-button flowchart-zoom-in-button" type="button" title="拡大" aria-label="フローチャートを拡大">＋</button>
+                        <button class="flowchart-tool-button flowchart-save-button" type="button" title="PNG画像として保存" aria-label="フローチャートをPNG画像として保存">PNG</button>
+                        <button class="flowchart-tool-button panel-expand-button" type="button" data-panel-kind="flowchart" title="フローチャートの表示領域を拡大" aria-label="フローチャートの表示領域を拡大" aria-pressed="false">拡大</button>
+                    </div>
+                </div>
+                <div id="flowchart" tabindex="0" role="region" aria-label="処理の流れ"></div>
             </div>
-            <div class="url-row">
-                <button class="url-generate-button python-tutor-generate-button" type="button">PythonTutor</button>
-                <input type="text" id="pythonTutorUrl" readonly aria-label="Python Tutor URL" placeholder="Python Tutorで開くためのURL">
-                <a class="url-open-link" href="#" id="pythonTutorLink" target="_blank" hidden>🔗開く</a>
-                <button class="url-copy-button python-tutor-copy-button" type="button">📋 コピー</button>
+            <!-- Share Section -->
+            <div class="share-section">
+                <h2 id="share" tabindex="-1">共有</h2>
+                <p>共有URLに両方の原稿が含まれます。実行結果と入力した値は含まれません。個人情報は書かないでください。</p>
+                <div class="url-row">
+                    <button class="url-generate-button share-generate-button" type="button">共有URLを作成</button>
+                    <input type="text" id="shareUrl" readonly aria-label="共有URL" placeholder="両方のコードを含む共有URL">
+                    <a class="url-open-link" href="#" id="shareUrlLink" target="_blank" rel="noopener" hidden>開く</a>
+                    <button class="url-copy-button share-copy-button" type="button" aria-label="共有URLをコピー">コピー</button>
+                </div>
+                <div class="url-row">
+                    <button class="url-generate-button python-tutor-generate-button" type="button">Python Tutor</button>
+                    <input type="text" id="pythonTutorUrl" readonly aria-label="Python Tutor URL" placeholder="Python の原稿を外部サイトで開く URL">
+                    <a class="url-open-link" href="#" id="pythonTutorLink" target="_blank" rel="noopener" hidden>開く</a>
+                    <button class="url-copy-button python-tutor-copy-button" type="button" aria-label="Python TutorのURLをコピー">コピー</button>
+                </div>
             </div>
         </div>
 
         <!-- Python Notes Section -->
         <div class="info-section">
-            <div class="panel-header">🐍 Python記述時の注意点</div>
+            <h2>Python を書くときの注意点</h2>
             <div class="info-content">
                 <div class="notes-grid">
                     <div class="note-item">
                         <h4>記号は半角で入力</h4>
-                        <p><code>= : ( ) [ ] { }</code><br><code> + - * / % </code><br><code>== != < > <= >=</code><br>
+                        <p><code>= : ( ) [ ] { }</code><br><code> + - * / % </code><br><code>== != &lt; &gt; &lt;= &gt;=</code><br>
                         Python の記号は半角にします。文字列やコメントには全角文字も使えます。</p>
                     </div>
                     <div class="note-item">
@@ -197,9 +196,7 @@
                     </div>
                     <div class="note-item">
                         <h4>コロン（:）を忘れずに</h4>
-                        <p><code>for</code>文、<code>while</code>文<br><code>if</code>文、<code>def</code>文<br>
-                        の末尾には<code>:</code>が必要<br>
-                        セミコロン<code>;</code>ではないので注意</p>
+                        <p><code>for</code>、<code>while</code>、<code>if</code>、<code>def</code> で始まる行の末尾には、半角の <code>:</code> を付けます。</p>
                     </div>
                 </div>
             </div>
@@ -207,12 +204,15 @@
 
         <!-- Comparison Section -->
         <div class="info-section">
-            <div class="panel-header">📊 Python ⇄ 共通テスト用プログラム表記 対応表</div>
+            <div class="reference-heading">
+                <h2 id="reference" tabindex="-1">Python と共通表記の対応表</h2>
+                <button class="back-to-code" type="button">↑ 編集に戻る</button>
+            </div>
             <div class="info-content">
                 <p>添字は原則 0 から始まります。問題文に指定があれば、その指示を優先してください。この教材では【外部からの入力】を整数として扱います。文字列・実数の入力、入力の案内文を付けるかっこ、break は教材独自の補足です。</p>
                 <div class="comparison-table">
                     <div class="comparison-category">
-                        <h4>🔢 基本構文</h4>
+                        <h4>基本構文</h4>
                         <table>
                             <thead>
                                 <tr><th>Python</th><th>共通テスト用プログラム表記</th></tr>
@@ -230,7 +230,7 @@
                     </div>
 
                     <div class="comparison-category">
-                        <h4>🔀 条件分岐</h4>
+                        <h4>条件分岐</h4>
                         <table>
                             <thead>
                                 <tr><th>Python</th><th>共通テスト用プログラム表記</th></tr>
@@ -245,7 +245,7 @@
                     </div>
 
                     <div class="comparison-category">
-                        <h4>🔄 繰り返し</h4>
+                        <h4>繰り返し</h4>
                         <table>
                             <thead>
                                 <tr><th>Python</th><th>共通テスト用プログラム表記</th></tr>
@@ -258,7 +258,7 @@
                     </div>
 
                     <div class="comparison-category">
-                        <h4>🧮 演算子</h4>
+                        <h4>演算子</h4>
                         <table>
                             <thead>
                                 <tr><th>Python</th><th>共通テスト用プログラム表記</th></tr>
@@ -273,7 +273,7 @@
                     </div>
 
                     <div class="comparison-category">
-                        <h4>🎯 制御記号</h4>
+                        <h4>制御記号</h4>
                         <table>
                             <thead>
                                 <tr><th>意味</th><th>共通テスト用プログラム表記</th></tr>
@@ -288,7 +288,8 @@
             </div>
         </div>
 
-    </div>
+        <button id="backToCode" class="back-to-code" type="button">↑ 編集に戻る</button>
+    </main>
 
     <!-- Loading Overlay -->
     <div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite" aria-label="Python実行環境を準備中">
@@ -303,14 +304,12 @@
                 <h3>詳細情報</h3>
                 <div class="detail-links">
                     <a href="python-overview.html" class="detail-link" target="_blank" rel="noopener">
-                        <span class="link-icon">🐍</span>
                         <div class="link-content">
                             <strong>Pythonの概要（別タブ）</strong>
                             <small>Python言語の基本構文と特徴について</small>
                         </div>
                     </a>
                     <a href="commontest-overview.html" class="detail-link" target="_blank" rel="noopener">
-                        <span class="link-icon">📚</span>
                         <div class="link-content">
                             <strong>共通テスト用プログラム表記の概要（別タブ）</strong>
                             <small>大学入学共通テストで使用されるプログラム表記について</small>
@@ -320,18 +319,18 @@
             </div>
             <div class="footer-info">
                 <p>Python ⇄ 共通テスト用プログラム表記 変換ツール</p>
-                <p>Created by Dit-Lab.(Daiki ITO)・Shinichi UEGAKI</p>
+                <p><span>Created by Dit-Lab.(Daiki ITO)</span>・<span>Shinichi UEGAKI</span>・<span>Takumi MATSUSHIMA</span>・<span>Yuki AKIYOSHI</span></p>
             </div>
         </div>
     </footer>
 
     <!-- JavaScript Modules -->
-    <script src="assets/js/modules/commontest-mode.js?v=20261230-drafts"></script>
-    <script src="assets/js/modules/converter.js?v=20261230-drafts"></script>
-    <script src="assets/js/modules/executor.js?v=20261230-drafts"></script>
-    <script src="assets/js/modules/flowchart.js?v=20261230-drafts"></script>
-    <script src="assets/js/modules/ui.js?v=20261230-drafts"></script>
-    <script src="assets/js/modules/print.js?v=20261230-drafts"></script>
-    <script src="assets/js/app.js?v=20261230-drafts"></script>
+    <script src="assets/js/modules/commontest-mode.js?v=20261230-studio"></script>
+    <script src="assets/js/modules/converter.js?v=20261230-studio"></script>
+    <script src="assets/js/modules/executor.js?v=20261230-studio"></script>
+    <script src="assets/js/modules/flowchart.js?v=20261230-studio"></script>
+    <script src="assets/js/modules/ui.js?v=20261230-studio"></script>
+    <script src="assets/js/modules/print.js?v=20261230-studio"></script>
+    <script src="assets/js/app.js?v=20261230-studio"></script>
 </body>
 </html>

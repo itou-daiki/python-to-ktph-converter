@@ -33,6 +33,7 @@ class Executor {
     async runPythonCode(pythonCode, isCurrent = () => true) {
         const outputDiv = document.getElementById('output');
         outputDiv.textContent = '';
+        delete outputDiv.dataset.state;
 
         if (!this.pyodide) {
             await this.initPyodide();
@@ -65,9 +66,10 @@ def custom_input(prompt=''):
     if prompt:
         captured_output.append(prompt)
     value = js.window.prompt(prompt if prompt else '入力してください:')
-    if value is not None:
-        captured_output.append(str(value) + ' ← 入力\\n')
-    return value if value is not None else ''
+    if value is None:
+        raise EOFError("DitLabInputCancelled")
+    captured_output.append(str(value) + ' ← 入力\\n')
+    return value
 
 builtins.print = custom_print
 builtins.input = custom_input
@@ -83,6 +85,11 @@ builtins.input = custom_input
             const trace = error.message.trim();
             const line = [...trace.matchAll(/File "<exec>", line (\d+)/g)].at(-1)?.[1];
             const detail = trace.split('\n').at(-1);
+            if (detail === 'EOFError: DitLabInputCancelled') {
+                this.renderCapturedOutput(capturedOutput.join('') + '入力をキャンセルしたため、実行を中止しました。', outputDiv);
+                return;
+            }
+            outputDiv.dataset.state = 'error';
             const hints = {
                 ValueError: '入力した値と、整数・実数などの型を確認してください。',
                 ZeroDivisionError: '割る数が 0 になっています。',

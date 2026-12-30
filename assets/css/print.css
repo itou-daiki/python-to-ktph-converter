@@ -58,10 +58,12 @@
         font: 9pt/1.45 Menlo, Consolas, monospace;
         tab-size: 4;
     }
-    #printWorkspace pre { border-left: 2pt solid #187563; padding-left: 3mm; }
+    #printWorkspace pre { border-left: 2pt solid var(--dit-blue); padding-left: 3mm; }
 
     /* Print the live SVG at page scale, independently of the editor zoom and scroll position. */
     .print-chart > .container { break-before: page; }
+    .short-chart > .container { break-before: auto; break-inside: avoid; margin-top: 5mm; }
+    .short-chart #flowchart svg { max-height: 128mm; }
     .print-chart .container, .print-chart .main-content,
     .print-chart .panel.bottom-left, .print-chart #flowchart,
     .print-chart #flowchart .flowchart-viewport, .print-chart #flowchart .flowchart-canvas,

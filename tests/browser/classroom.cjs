@@ -22,7 +22,8 @@ async function classroom(browser, width) {
     page.setDefaultTimeout(60000);
     page.on('pageerror', error => errors.push(error.message));
     let answer = '8';
-    page.on('dialog', dialog => dialog.type() === 'prompt' ? dialog.accept(answer) : dialog.dismiss());
+    page.on('dialog', dialog => dialog.type() === 'prompt' ? dialog.accept(answer) :
+        dialog.type() === 'confirm' && dialog.message().includes('上書き') ? dialog.accept() : dialog.dismiss());
     const editor = index => page.locator('.CodeMirror').nth(index);
     const set = (index, text) => editor(index).evaluate((el, v) => el.CodeMirror.setValue(v), text);
     const read = index => editor(index).evaluate(el => el.CodeMirror.getValue());

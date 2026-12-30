@@ -12,7 +12,8 @@ async function exercise(browser, width) {
         Object.defineProperty(navigator, 'clipboard', {value: {writeText: async value => { window.copied = value; }}});
     });
     let input = '3';
-    page.on('dialog', d => d.type() === 'prompt' ? d.accept(input) : d.dismiss());
+    page.on('dialog', d => d.type() === 'prompt' ? d.accept(input) :
+        d.type() === 'confirm' && d.message().includes('上書き') ? d.accept() : d.dismiss());
     const editor = i => page.locator('.CodeMirror').nth(i);
     const read = i => editor(i).evaluate(el => el.CodeMirror.getValue());
     const set = (i, code) => editor(i).evaluate((el, s) => el.CodeMirror.setValue(s), code);

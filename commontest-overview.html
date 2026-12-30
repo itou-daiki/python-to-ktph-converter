@@ -4,20 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>共通テスト用プログラム表記の概要 | Python ⇄ 共通テスト用プログラム表記 変換ツール</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%232c3e50'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-size='24' fill='white' font-family='Arial, sans-serif'%3EPy%3C/text%3E%3C/svg%3E">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23075bb8'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-size='24' fill='white' font-family='Arial, sans-serif'%3EPy%3C/text%3E%3C/svg%3E">
     
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="assets/css/main.css?v=20260711-classroom-a11y">
-    <link rel="stylesheet" href="assets/css/detail-pages.css?v=20261230-drafts">
+    <link rel="stylesheet" href="assets/css/dit-foundation.css">
+    <link rel="stylesheet" href="assets/css/main.css?v=20261230-studio">
+    <link rel="stylesheet" href="assets/css/detail-pages.css?v=20261230-studio">
 </head>
 <body>
     <!-- Header -->
     <header>
-        <h1><a class="header-title-link" href="index.html">共通テスト用プログラム表記の概要</a></h1>
-        <p>大学入学共通テストで使用されるプログラム表記について</p>
+        <div class="heading">
+            <h1><a class="header-title-link" href="index.html">共通テスト用プログラム表記の概要</a></h1>
+            <p>大学入学共通テストで使用されるプログラム表記について</p>
+        </div>
         <nav class="header-nav">
-            <a href="index.html" class="nav-link">🏠 メインページ</a>
-            <a href="python-overview.html" class="nav-link">🐍 Pythonの概要</a>
+            <a href="index.html" class="nav-link">変換ツール</a>
+            <a href="python-overview.html" class="nav-link">Pythonの概要</a>
         </nav>
     </header>
 
@@ -26,7 +29,7 @@
         
         <!-- 共通テスト表記概要 -->
         <section class="detail-section">
-            <h2>📚 共通テスト用プログラム表記とは</h2>
+            <h2>共通テスト用プログラム表記とは</h2>
             <div class="content-grid">
                 <div class="text-content">
                     <p>問題文に指定があるときは、その指示を優先します。以下の例は共通表記の欄に貼り付けて「Python へ」で変換できます。</p>
@@ -57,7 +60,7 @@ i を 0 から 4 まで 1 ずつ増やしながら繰り返す:
 
         <!-- 基本構文 -->
         <section class="detail-section">
-            <h2>📝 共通テスト表記の基本構文</h2>
+            <h2>共通テスト表記の基本構文</h2>
             
             <div class="syntax-category">
                 <h3>1. 変数と基本データ型</h3>
@@ -211,11 +214,11 @@ Data = [4, 7, 2]
 
         <!-- 特有の記法と規則 -->
         <section class="detail-section">
-            <h2>📋 共通テスト表記の特有記法</h2>
+            <h2>共通テスト表記の特有記法</h2>
             
             <div class="features-grid">
                 <div class="feature-item">
-                    <h3>🔤 制御記号</h3>
+                    <h3>制御記号</h3>
                     <p>ブロック構造を示すために特別な記号を使用します。</p>
                     <pre><code>x = 3
 もし x > 0 ならば:
@@ -226,7 +229,7 @@ Data = [4, 7, 2]
                 </div>
 
                 <div class="feature-item">
-                    <h3>📥 外部入力</h3>
+                    <h3>外部入力</h3>
                     <p>この教材では「外部からの入力」を整数として扱います。名前や先頭の 0 を残したい番号には教材独自の「文字列の入力」を使います。</p>
                     <pre><code># 外部からの入力
 namae = 【文字列の入力】
@@ -238,7 +241,7 @@ nenrei = 【外部からの入力】
                 </div>
 
                 <div class="feature-item">
-                    <h3>🔢 演算子</h3>
+                    <h3>演算子</h3>
                     <p>数学的な演算には特別な記号を使用します。</p>
                     <pre><code># 基本演算子
 a = 17
@@ -253,7 +256,7 @@ bekijou = a ** b
                 </div>
 
                 <div class="feature-item">
-                    <h3>🔧 組み込み関数</h3>
+                    <h3>組み込み関数</h3>
                     <p>よく使用される処理は組み込み関数として提供されます。</p>
                     <pre><code># 組み込み関数の例
 Hairetsu = [8, 3, 6]
@@ -272,7 +275,7 @@ ransuu = 乱数()
 
         <!-- Python対応表 -->
         <section class="detail-section">
-            <h2>🔄 Python ⇄ 共通テスト表記 対応表</h2>
+            <h2>Python ⇄ 共通テスト表記 対応表</h2>
             
             <div class="comparison-tables">
                 <div class="comparison-table">
@@ -411,7 +414,7 @@ ransuu = 乱数()
 
         <!-- アルゴリズム例 -->
         <section class="detail-section">
-            <h2>🧮 共通テスト表記でのアルゴリズム例</h2>
+            <h2>共通テスト表記でのアルゴリズム例</h2>
             
             <div class="algorithm-examples">
                 <div class="algorithm-item">
@@ -484,7 +487,7 @@ hidari <= migi and shuuryou == False の間繰り返す:
 
         <!-- 学習のポイント -->
         <section class="detail-section">
-            <h2>💡 共通テスト表記学習のポイント</h2>
+            <h2>共通テスト表記学習のポイント</h2>
             
             <div class="learning-points">
                 <div class="point-item">
@@ -525,7 +528,7 @@ hidari <= migi and shuuryou == False の間繰り返す:
     <footer class="detail-footer">
         <div class="footer-content">
             <p>Python ⇄ 共通テスト用プログラム表記 変換ツール</p>
-            <p>Created by Dit-Lab.(Daiki ITO)・Shinichi UEGAKI</p>
+            <p><span>Created by Dit-Lab.(Daiki ITO)</span>・<span>Shinichi UEGAKI</span>・<span>Takumi MATSUSHIMA</span>・<span>Yuki AKIYOSHI</span></p>
         </div>
     </footer>
 </body>

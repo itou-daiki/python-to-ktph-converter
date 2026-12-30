@@ -4,20 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pythonの概要 | Python ⇄ 共通テスト用プログラム表記 変換ツール</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%232c3e50'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-size='24' fill='white' font-family='Arial, sans-serif'%3EPy%3C/text%3E%3C/svg%3E">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23075bb8'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-size='24' fill='white' font-family='Arial, sans-serif'%3EPy%3C/text%3E%3C/svg%3E">
     
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="assets/css/main.css?v=20260711-classroom-a11y">
-    <link rel="stylesheet" href="assets/css/detail-pages.css?v=20261230-drafts">
+    <link rel="stylesheet" href="assets/css/dit-foundation.css">
+    <link rel="stylesheet" href="assets/css/main.css?v=20261230-studio">
+    <link rel="stylesheet" href="assets/css/detail-pages.css?v=20261230-studio">
 </head>
 <body>
     <!-- Header -->
     <header>
-        <h1><a class="header-title-link" href="index.html">Pythonの概要</a></h1>
-        <p>Python言語の基本構文と特徴について</p>
+        <div class="heading">
+            <h1><a class="header-title-link" href="index.html">Pythonの概要</a></h1>
+            <p>Python言語の基本構文と特徴について</p>
+        </div>
         <nav class="header-nav">
-            <a href="index.html" class="nav-link">🏠 メインページ</a>
-            <a href="commontest-overview.html" class="nav-link">📚 共通テスト表記の概要</a>
+            <a href="index.html" class="nav-link">変換ツール</a>
+            <a href="commontest-overview.html" class="nav-link">共通テスト表記の概要</a>
         </nav>
     </header>
 
@@ -26,7 +29,7 @@
         
         <!-- Python概要 -->
         <section class="detail-section">
-            <h2>🐍 Pythonとは</h2>
+            <h2>Pythonとは</h2>
             <div class="content-grid">
                 <div class="text-content">
                     <p>Pythonは1991年にGuido van Rossumによって開発されたプログラミング言語です。</p>
@@ -57,7 +60,7 @@ for num in numbers:
 
         <!-- Python基本構文 -->
         <section class="detail-section">
-            <h2>📝 Python基本構文</h2>
+            <h2>Python基本構文</h2>
             
             <div class="syntax-category">
                 <h3>1. 変数と基本データ型</h3>
@@ -203,11 +206,11 @@ print(introduce("山田", 30, "大阪"))</code></pre>
 
         <!-- Python特徴と利点 -->
         <section class="detail-section">
-            <h2>✨ Pythonの特徴と利点</h2>
+            <h2>Pythonの特徴と利点</h2>
             
             <div class="features-grid">
                 <div class="feature-item">
-                    <h3>🔤 読みやすい構文</h3>
+                    <h3>読みやすい構文</h3>
                     <p>インデント（字下げ）でブロックを表現し、自然な英語に近い構文で書けます。</p>
                     <pre><code>age = 18
 if age >= 18:
@@ -217,7 +220,7 @@ else:
                 </div>
 
                 <div class="feature-item">
-                    <h3>📚 豊富な標準ライブラリ</h3>
+                    <h3>豊富な標準ライブラリ</h3>
                     <p>ファイル操作、数学計算、ネットワーク通信など、多くの機能が標準で利用できます。</p>
                     <pre><code># Python のみ（このモジュールは変換対象外）
 import math
@@ -231,7 +234,7 @@ today = datetime.date.today()</code></pre>
                 </div>
 
                 <div class="feature-item">
-                    <h3>🔧 動的型付け</h3>
+                    <h3>動的型付け</h3>
                     <p>変数の型を宣言する必要がなく、実行時に自動で型が決まります。</p>
                     <pre><code># 型の宣言不要
 name = "太郎"        # 文字列
@@ -240,17 +243,17 @@ height = 170.5     # 浮動小数点数</code></pre>
                 </div>
 
                 <div class="feature-item">
-                    <h3>🌐 クロスプラットフォーム</h3>
+                    <h3>クロスプラットフォーム</h3>
                     <p>Windows、macOS、Linuxなど、様々なOS上で同じコードが動作します。</p>
                 </div>
 
                 <div class="feature-item">
-                    <h3>🤝 オープンソース</h3>
+                    <h3>オープンソース</h3>
                     <p>無料で使用でき、世界中の開発者がライブラリや改良を貢献しています。</p>
                 </div>
 
                 <div class="feature-item">
-                    <h3>🎯 多目的言語</h3>
+                    <h3>多目的言語</h3>
                     <p>Web開発、データ分析、機械学習、自動化など、幅広い分野で活用されています。</p>
                 </div>
             </div>
@@ -258,11 +261,11 @@ height = 170.5     # 浮動小数点数</code></pre>
 
         <!-- Python活用分野 -->
         <section class="detail-section">
-            <h2>🎯 Pythonの活用分野</h2>
+            <h2>Pythonの活用分野</h2>
             
             <div class="applications-grid">
                 <div class="application-item">
-                    <h3>🤖 機械学習・AI</h3>
+                    <h3>機械学習・AI</h3>
                     <ul>
                         <li>TensorFlow、PyTorchなどのライブラリ</li>
                         <li>画像認識、自然言語処理</li>
@@ -271,7 +274,7 @@ height = 170.5     # 浮動小数点数</code></pre>
                 </div>
 
                 <div class="application-item">
-                    <h3>📊 データ分析</h3>
+                    <h3>データ分析</h3>
                     <ul>
                         <li>pandas（データ操作）</li>
                         <li>NumPy（数値計算）</li>
@@ -280,7 +283,7 @@ height = 170.5     # 浮動小数点数</code></pre>
                 </div>
 
                 <div class="application-item">
-                    <h3>🌐 Web開発</h3>
+                    <h3>Web開発</h3>
                     <ul>
                         <li>Django、Flaskフレームワーク</li>
                         <li>RESTful API開発</li>
@@ -289,7 +292,7 @@ height = 170.5     # 浮動小数点数</code></pre>
                 </div>
 
                 <div class="application-item">
-                    <h3>⚙️ 自動化・スクリプト</h3>
+                    <h3>自動化・スクリプト</h3>
                     <ul>
                         <li>ファイル操作の自動化</li>
                         <li>タスクスケジューリング</li>
@@ -298,7 +301,7 @@ height = 170.5     # 浮動小数点数</code></pre>
                 </div>
 
                 <div class="application-item">
-                    <h3>🎮 ゲーム開発</h3>
+                    <h3>ゲーム開発</h3>
                     <ul>
                         <li>Pygameライブラリ</li>
                         <li>2Dゲーム開発</li>
@@ -307,7 +310,7 @@ height = 170.5     # 浮動小数点数</code></pre>
                 </div>
 
                 <div class="application-item">
-                    <h3>🧪 科学計算</h3>
+                    <h3>科学計算</h3>
                     <ul>
                         <li>SciPy（科学計算）</li>
                         <li>SymPy（数式処理）</li>
@@ -319,11 +322,11 @@ height = 170.5     # 浮動小数点数</code></pre>
 
         <!-- 学習リソース -->
         <section class="detail-section">
-            <h2>📖 Python学習リソース</h2>
+            <h2>Python学習リソース</h2>
             
             <div class="resources-grid">
                 <div class="resource-category">
-                    <h3>📚 公式・基本リソース</h3>
+                    <h3>公式・基本リソース</h3>
                     <ul>
                         <li><a href="https://docs.python.org/ja/" target="_blank">Python公式ドキュメント（日本語）</a></li>
                         <li><a href="https://www.python.org/" target="_blank">Python.org</a></li>
@@ -332,7 +335,7 @@ height = 170.5     # 浮動小数点数</code></pre>
                 </div>
 
                 <div class="resource-category">
-                    <h3>💻 オンライン学習</h3>
+                    <h3>オンライン学習</h3>
                     <ul>
                         <li>Codecademy Python Course</li>
                         <li>Coursera Python for Everybody</li>
@@ -342,7 +345,7 @@ height = 170.5     # 浮動小数点数</code></pre>
                 </div>
 
                 <div class="resource-category">
-                    <h3>🛠️ 開発環境</h3>
+                    <h3>開発環境</h3>
                     <ul>
                         <li><strong>IDLE</strong>：Python標準の開発環境</li>
                         <li><strong>PyCharm</strong>：高機能統合開発環境</li>
@@ -359,7 +362,7 @@ height = 170.5     # 浮動小数点数</code></pre>
     <footer class="detail-footer">
         <div class="footer-content">
             <p>Python ⇄ 共通テスト用プログラム表記 変換ツール</p>
-            <p>Created by Dit-Lab.(Daiki ITO)・Shinichi UEGAKI</p>
+            <p><span>Created by Dit-Lab.(Daiki ITO)</span>・<span>Shinichi UEGAKI</span>・<span>Takumi MATSUSHIMA</span>・<span>Yuki AKIYOSHI</span></p>
         </div>
     </footer>
 </body>

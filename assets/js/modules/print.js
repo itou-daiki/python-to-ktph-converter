@@ -39,7 +39,7 @@ function setupWorkspacePrint(ui) {
 
     function reset() {
         paper.replaceChildren();
-        document.body.classList.remove('print-chart');
+        document.body.classList.remove('print-chart', 'short-chart');
     }
 
     window.addEventListener('beforeprint', () => {
@@ -70,6 +70,10 @@ function setupWorkspacePrint(ui) {
             add(paper, 'p', '大きなフローチャートは画面の「PNG」から保存できます。');
         } else {
             document.body.classList.add('print-chart');
+            // Let the browser move the whole diagram if the remaining page is too short.
+            if (box.height <= 720 && box.width <= 850) {
+                document.body.classList.add('short-chart');
+            }
         }
     });
     window.addEventListener('afterprint', reset);

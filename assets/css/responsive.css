@@ -1,269 +1,95 @@
-/* Responsive Design */
-@media (max-width: 1100px) {
-    .editor-panel-header {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .editor-toolbar,
-    .output-toolbar {
-        flex-wrap: wrap;
-        justify-content: flex-start;
-    }
-
-    .panel.bottom-left .panel-header,
-    .panel.bottom-right .panel-header {
-        gap: 8px;
-        flex-wrap: wrap;
-    }
+@media (max-width: 1120px) {
+    .full-name { display: none; }
+    .panel-header { gap: 4px; }
+    .panel-header button:not(.dit-action) { padding-inline: 5px; }
 }
-
+@media (max-width: 900px) {
+    .editor-panel-header .content-zoom-controls { display: none; }
+    .panel-expanded .editor-panel-header .content-zoom-controls { display: flex; }
+    .bottom-right .panel-header { flex-wrap: wrap; gap: 4px; }
+    .conversion-controls { grid-template-columns: 140px 1fr 140px; gap: 6px 8px; }
+}
 @media (max-width: 768px) {
-    .main-content, .main-content:has(#conversionStatus:not(:empty)) {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "python" "controls" "feedback" "exam" "chart" "output";
-        grid-template-rows:
-            clamp(380px, 58vh, 560px)
-            auto
-            auto
-            clamp(380px, 58vh, 560px)
-            clamp(420px, 68vh, 620px)
-            clamp(320px, 48vh, 480px);
-        height: auto;
-        gap: 15px;
+    .controls { margin-block: 12px; }
+    .sample-selector { gap: 6px; }
+    .sample-selector label { position: absolute; clip-path: inset(50%); }
+    .sample-selector select { flex: 1; padding-inline: 4px; font-size: 14px; }
+    .sample-selector button:not(.dit-action) { font-size: 14px; padding-inline: 6px; }
+    .clear-button span { display: none; }
+    .main-content { grid-template-columns: minmax(0, 1fr); }
+    .editor { border-top: none; }
+    .panel-header { gap: 6px; min-height: 44px; }
+    .panel-title { font-size: 16px; }
+    .panel-header .editor-toolbar { gap: 0; }
+    .editor:not(.panel-expanded) :is(#pythonEditor,#commonTestEditor) {
+        height: clamp(96px, calc(24px * var(--visible-lines, 5) + 20px), 248px);
     }
-
-    .top-left,
-    .top-right,
-    .bottom-left,
-    .bottom-right {
-        min-height: 0;
-    }
-
-    .main-content:has(#conversionStatus:empty) {
-        grid-template-areas: "python" "controls" "exam" "chart" "output";
-        grid-template-rows: clamp(380px, 58vh, 560px) auto clamp(380px, 58vh, 560px)
-            clamp(420px, 68vh, 620px) clamp(320px, 48vh, 480px);
-    }
-    
+    .panel-header .content-zoom-controls { display: flex; }
+    .main-content .panel-header button:not(.dit-action) { padding-inline: 5px; }
+    .panel-header .content-zoom-controls button:not(.dit-action) { min-width: 28px; padding-inline: 3px; }
+    .panel-header .panel-expand-button { margin-left: 4px; }
     .conversion-controls {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        padding: 0;
+        grid-template-columns: 1fr 1fr;
         gap: 8px;
-        margin: 0;
-    }
-
-
-    .conversion-error { text-align: center; }
-    .conversion-controls button { padding: 4px; }
-    .conversion-controls { padding-inline: 6px; }
-
-    .conversion-icon-horizontal {
-        display: none;
-    }
-
-    .conversion-icon-vertical {
-        display: inline;
-    }
-    
-    .panel {
-        padding: 12px;
-    }
-
-    #flowchart,
-    #output {
-        padding-bottom: 16px;
-    }
-
-    .controls {
-        flex-direction: column;
-        align-items: center;
-    }
-
-    .sample-selector {
-        margin-bottom: 10px;
-        width: 100%;
-        justify-content: center;
-    }
-
-    .sample-selector select {
-        min-width: 120px;
-        max-width: 200px;
-    }
-
-    .sample-selector label {
-        font-size: 13px;
-    }
-
-    .sample-description {
-        width: 100%;
-        max-width: 520px;
-        text-align: center;
-    }
-
-    .load-sample-button {
-        padding: 6px 12px;
-        font-size: 13px;
-    }
-
-    h1 {
-        font-size: 20px;
-    }
-
-    /* URL sharing responsive design */
-    .url-row {
-        grid-template-columns: 1fr;
-        gap: 8px;
-        text-align: center;
-    }
-
-    .url-generate-button,
-    .url-copy-button {
-        width: 100%;
-        min-width: auto;
-    }
-
-    .panel.panel-expanded {
-        min-height: 0;
-    }
-}
-
-@media (max-width: 480px) {
-    .container {
-        padding: 10px;
-    }
-
-    .editor-toolbar,
-    .output-toolbar {
-        width: 100%;
-    }
-
-    .panel.panel-expanded {
-        inset: 0;
-        min-height: 0;
-        padding: 12px;
-        border-radius: 0;
-    }
-
-    #flowchart,
-    #output {
-        padding: 10px;
-        padding-bottom: 16px;
-    }
-
-    button {
-        padding: 8px 16px;
-        font-size: 14px;
-    }
-
-    .copy-button {
-        padding: 4px 8px;
-        font-size: 11px;
-    }
-
-    header { padding: 14px 10px; }
-    header h1 { text-wrap: balance; }
-    header p { font-size: 14px; line-height: 1.55; }
-
-    .sample-selector {
-        flex-direction: column;
-        gap: 8px;
-    }
-
-    .sample-selector select {
-        width: 100%;
-        min-width: auto;
-    }
-
-    /* URL sharing mobile responsive design */
-    .url-row {
-        gap: 6px;
-        padding: 15px;
-    }
-
-    .url-generate-button {
-        font-size: 10px;
-        padding: 6px 8px;
-        height: 28px;
-        min-width: auto;
-    }
-
-    .url-copy-button {
-        font-size: 10px;
-        padding: 6px 8px;
-        height: 28px;
-        min-width: auto;
-    }
-
-    .url-row input {
-        height: 28px;
-        font-size: 12px;
-    }
-}
-
-@media (max-width: 768px) {
-    #comparison:not([hidden]) {
-        gap: 7px;
         padding: 8px;
+        margin-block: 6px 0;
     }
-
-    .pair-navigation {
-        width: 100%;
-        justify-content: space-between;
-        gap: 4px;
-        font-size: 13px;
-    }
-
-    .pair-navigation button {
-        padding: 8px;
-    }
-
-    .pair-preview {
-        display: grid;
-        width: 100%;
-        gap: 3px;
-        overflow-wrap: anywhere;
-        font-size: 13px;
-    }
-
-    .pair-preview code {
-        white-space: pre-wrap;
-    }
-
-
-
-    .sample-selector {
-        flex-direction: row;
-        gap: 8px;
-        margin-bottom: 0;
-    }
-
-    .sample-selector select {
-        width: auto;
-        max-width: min(52vw, 250px);
-        min-height: 36px;
-    }
-
-    .load-sample-button {
-        min-height: 36px;
-    }
+    .conversion-controls > button { padding-inline: 4px; font-size: 15px; }
+    .convert-button-left { grid-column: 2; }
+    .vertical { display: inline; }
+    .horizontal { display: none; }
+    #comparison, .conversion-feedback, .empty-guide { grid-column: 1 / -1; text-align: left; }
+    .pair-navigation { justify-content: space-between; gap: 4px; }
+    .pair-navigation strong { font-size: 14px; text-align: center; }
+    .pair-navigation button:not(.dit-action) { padding-inline: 6px; flex: none; }
+    .pair-preview { display: grid; gap: 4px; margin-top: 8px; }
+    .pair-preview code { font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .main-content:not(.long-code) .pair-preview { display: none; }
+    .panel:is(.bottom-left,.bottom-right):not(.panel-expanded) { margin-top: 8px; }
+    .panel.bottom-left:not(.panel-expanded) { height: clamp(340px, 48vh, 560px); }
+    .bottom-right:not(.panel-expanded) #output { flex: none; min-height: 110px; max-height: 45vh; }
+    #output { padding: 10px 12px; }
+    :is(.bottom-right,.bottom-left) .panel-header { gap: 8px; }
+    button.run-button { min-width: 0; padding-inline: 10px; font-size: 15px; }
+    .panel.panel-expanded { inset: 6px; padding: 4px 8px 8px; }
+    .panel-expanded .editor-panel-header { flex-wrap: wrap; padding-block: 4px; }
+    .panel-expanded .panel-header .content-zoom-controls { display: flex; }
+    .bottom-right .panel-header { padding-block: 4px; }
 }
-
-@media (max-width: 360px) {
-    .pair-navigation {
-        font-size: 12px;
-        text-align: center;
-    }
-
-    .pair-navigation button {
-        padding-inline: 5px;
-        font-size: 13px;
-        flex: none;
-    }
-
-    #pairLocation {
-        white-space: normal;
-        text-wrap: balance;
-    }
+@media (max-width: 520px) {
+    .bottom-right:not(.panel-expanded) .content-zoom-controls { display: none; }
+    .bottom-right.panel-expanded .panel-title { width: 100%; order: -1; }
+    .editor:has(.editing:not([hidden])):not(.panel-expanded) .content-zoom-controls { display: none; }
+    .panel-header .output-toolbar { gap: 0; }
+    .heading .credits { line-height: 1.55; }
+}
+@media (max-width: 374px) {
+    .panel:not(.panel-expanded) .editor-panel-header .content-zoom-controls { display: none; }
+    .panel.bottom-left .panel-header { flex-wrap: wrap; padding-block: 4px; gap: 0; }
+    .bottom-right:not(.panel-expanded) .panel-header { padding-block: 6px; flex-wrap: wrap; }
+    .bottom-right .panel-title { font-size: 14px; }
+    .conversion-controls > button { font-size: 14px; gap: 4px; }
+    .sample-selector { gap: 4px; }
+    .sample-selector button:not(.dit-action) { padding-inline: 4px; }
+}
+@media (max-width: 540px) {
+    header { position: relative; padding-block: 10px; }
+    .heading { width: 100%; }
+    h1 { display: block; font-size: 21px; line-height: 1.45; }
+    .title-line { display: block; }
+    .app-mark { display: inline-block; margin-right: 8px; }
+    .header-nav { position: absolute; right: 0; top: 8px; gap: 2px; }
+    .header-nav > button:not(.dit-action) { width: 36px; justify-content: center; }
+    .header-nav svg { width: 20px; }
+    .header-nav span { display: none; }
+    .heading .credits { font-size: 12px; }
+}
+@media (max-width: 374px) {
+    .pair-navigation strong { font-size: 13px; }
+    .pair-navigation button:not(.dit-action) { padding-inline: 3px; font-size: 13px; }
+    .bottom-right:not(.panel-expanded) .panel-header { gap: 4px; }
+    .bottom-right:not(.panel-expanded) button.run-button { padding-inline: 6px; font-size: 14px; }
+    .bottom-right:not(.panel-expanded) .run-button::before { display: none; }
+    .panel-header .panel-expand-button { margin-left: 0; }
+    .panel-header .output-toolbar button:not(.dit-action) { padding-inline: 3px; }
 }

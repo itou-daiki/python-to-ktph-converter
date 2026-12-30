@@ -93,6 +93,11 @@ async function convertEditor(fromPython) {
     const sourceLine = uiManager.linePairs[uiManager.pairIndex]?.[side] ?? source.getCursor().line;
     const previousPair = uiManager.validDrafts;
     const wasLinked = uiManager.linePairs.length > 0;
+    // A changed destination may contain independent work, even following a failed conversion.
+    if (converted !== original && original.trim() && previousPair?.code[1 - side] !== original) {
+        const destination = fromPython ? '共通表記' : 'Python';
+        if (!window.confirm(destination + ' の原稿を変換結果で上書きしますか？ 変換後も次の編集までは元に戻せます。')) return;
+    }
     if (converted !== original) {
         target.replaceRange(converted, {line: 0, ch: 0}, {line: target.lastLine(), ch: null}, 'convert');
     }
@@ -112,10 +117,13 @@ async function convertEditor(fromPython) {
         };
     }
     status.textContent = fromPython ? '共通表記に変換済み' : 'Python に変換済み';
+    status.classList.toggle('visually-hidden', undo.hidden && !converter.notes.length);
     if (converter.notes.length) {
         status.textContent += '。' + converter.notes.map(note => note.line + '行目は' + note.text).join(' ');
     }
+    const linkedRevision = uiManager.revision;
     if (flowchartGenerator) await flowchartGenerator.generateFlowchart(uiManager.getPythonCode());
+    return linkedRevision;
 }
 
 // Execute code
@@ -140,15 +148,18 @@ async function runCode() {
     }
     
     const runButton = document.querySelector('.run-button');
-    const originalButtonText = runButton ? runButton.textContent : '';
 
     if (runButton) {
         runButton.disabled = true;
         runButton.textContent = '実行中';
     }
 
-    const revision = uiManager.revision;
+    let revision = uiManager.revision;
     try {
+        if (uiManager.convertBeforeRun) {
+            revision = await convertEditor(false);
+            if (revision !== uiManager.revision) return;
+        }
         uiManager.clearExecutionLine();
         const unlinked = !uiManager.linePairs.length && uiManager.getCommonTestCode().trim();
         document.querySelector('.bottom-right .panel-title').textContent = unlinked ? '実行結果（Python のみ）' : '実行結果';
@@ -160,8 +171,13 @@ async function runCode() {
         }
         await executor.runPythonCode(pythonCode, () => revision === uiManager.revision);
         if (revision !== uiManager.revision) uiManager.clearOutput();
-        else if (window.matchMedia('(max-width: 768px)').matches) {
-            outputDiv.closest('.panel').scrollIntoView({block: 'center'});
+        else {
+            const text = document.createRange();
+            text.selectNodeContents(outputDiv);
+            const bounds = text.getBoundingClientRect();
+            if (bounds.bottom > window.innerHeight || bounds.top < 0) {
+                outputDiv.closest('.panel').scrollIntoView({block: 'nearest'});
+            }
         }
     } catch (error) {
         if (revision !== uiManager.revision) return;
@@ -171,7 +187,7 @@ async function runCode() {
     } finally {
         if (runButton) {
             runButton.disabled = false;
-            runButton.textContent = originalButtonText;
+            uiManager.updateRunLabel();
         }
     }
 }
