@@ -116,7 +116,7 @@
 }
 
 li.CodeMirror-hint-active {
-    background: #2563eb;
+    background: #154e9f;
     color: #ffffff;
 }
 
@@ -144,7 +144,7 @@ li.CodeMirror-hint-active {
 }
 
 li.CodeMirror-hint-active .autocomplete-detail {
-    color: #dbeafe;
+    color: #ffffff;
 }
 
 li.CodeMirror-hint-active .autocomplete-kind {
@@ -210,7 +210,7 @@ li.CodeMirror-hint-active .autocomplete-kind {
 }
 
 :is(#pythonEditor, #commonTestEditor) .paired-line {
-    background: #154781;
+    background: #133d6d;
     box-shadow: inset 4px 0 #81cdff;
 }
 

@@ -13,8 +13,8 @@ h3 { font-size: 18px; }
 h4 { font-size: 16px; }
 a { color: var(--dit-blue); text-underline-offset: 3px; }
 :is(button, a, select) { touch-action: manipulation; }
-button:not(.dit-action), select, input { font: inherit; color: inherit; min-width: 0; }
-button:not(.dit-action), .nav-link, .url-open-link {
+button:not(.dit-action, [data-dit-theme-toggle]), select, input { font: inherit; color: inherit; min-width: 0; }
+button:not(.dit-action, [data-dit-theme-toggle]), .nav-link, .url-open-link {
     color: var(--dit-blue);
     background: var(--dit-paper);
     border: 1px solid var(--dit-line);
@@ -25,7 +25,7 @@ button:not(.dit-action), .nav-link, .url-open-link {
     text-decoration: none;
 }
 button, select { cursor: pointer; }
-button:not(.dit-action):enabled:hover, .nav-link:hover, .url-open-link:hover {
+button:not(.dit-action, [data-dit-theme-toggle]):enabled:hover, .nav-link:hover, .url-open-link:hover {
     background-color: var(--dit-selected);
     color: var(--dit-deep);
 }
@@ -36,40 +36,60 @@ header, .container, .detail-container, .footer-content {
     margin-inline: auto;
 }
 header {
-    display: flex;
-    min-height: 88px;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto 44px;
+    grid-template-areas: "logo name nav theme" "logo credits nav theme";
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    align-content: center;
+    gap: 3px 12px;
+    min-height: 88px;
     padding-block: 12px;
     border-bottom: 2px solid var(--dit-ink);
 }
-h1, .header-nav, .header-nav > * {
+[data-dit-logo] { grid-area: logo; }
+[data-dit-theme-toggle] { grid-area: theme; }
+.app-title {
+    grid-area: name;
+    color: var(--dit-blue);
+    font-size: 29px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+.credits {
+    grid-area: credits;
+    color: var(--dit-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    font: 500 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+.credits span { white-space: nowrap; }
+.credits span::before { content: "·"; margin-right: 8px; }
+.header-nav {
+    grid-area: nav;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
 }
-h1 { font-size: 29px; color: var(--dit-blue); gap: 12px; }
-.header-title-link { text-decoration: none; }
-.app-mark {
-    color: white;
-    font: 700 22px/36px var(--dit-numeric);
-    text-align: center;
-    background: var(--dit-blue);
-    border-radius: 8px;
-    width: 36px;
-    flex: none;
-}
-.heading p, .footer-content { color: var(--dit-muted); font-size: 14px; }
-.credits { margin: 3px 0 0 48px; }
-.credits span, .footer-content span, .header-nav > * { white-space: nowrap; }
-.header-nav { gap: 4px; }
-.header-nav > button:not(.dit-action), .nav-link {
+.header-nav > button:not(.dit-action, [data-dit-theme-toggle]), .nav-link {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
     min-height: 44px;
-    border: 0;
     padding-inline: 10px;
+    border: 0;
+    white-space: nowrap;
+}
+.nav-link[aria-current] {
+    color: var(--dit-deep);
+    background: var(--dit-selected);
+    box-shadow: inset 0 -3px var(--dit-blue);
 }
 .footer-content {
+    color: var(--dit-muted);
+    font-size: 14px;
     border-top: 2px solid var(--dit-ink);
     margin-block: 32px;
     padding-block: 16px;
@@ -82,19 +102,48 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--dit-line); overflow-wrap: anywhere; }
 th { background: var(--dit-ground); border-top: 2px solid var(--dit-blue); }
 td code, th { font-size: 14px; }
-@media (max-width: 960px) {
-    h1 { font-size: 24px; }
-    header { flex-wrap: wrap; gap: 4px; }
-    .credits { margin-left: 0; }
-    .header-nav > button:not(.dit-action) { padding-inline: 8px; }
+@media (max-width: 1090px) {
+    header {
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
+        grid-template-areas: "logo name theme" "logo credits theme" "nav nav nav";
+        padding-block: 8px 4px;
+    }
+    .app-title { font-size: 26px; }
+    .header-nav { justify-self: end; }
 }
 @media (max-width: 768px) {
-    h1 { font-size: clamp(20px, 5.6vw, 24px); text-wrap: balance; gap: 8px; }
-    .app-mark { width: 31px; line-height: 31px; font-size: 19px; }
-    .heading p { font-size: 13px; }
-    .header-nav { gap: 8px; }
-    .header-nav > button:not(.dit-action), .nav-link { padding: 4px; min-height: 36px; gap: 5px; }
-    .header-nav svg { width: 17px; }
+    header {
+        grid-template-areas: "logo name theme" "credits credits credits" "nav nav nav";
+        column-gap: 6px;
+    }
+    .app-title { font-size: clamp(20px, 4vw, 24px); }
+    .credits { font-size: 12px; column-gap: 14px; }
+    .credits span::before { content: none; }
+    .header-nav { justify-self: stretch; }
+    .header-nav > button:not(.dit-action, [data-dit-theme-toggle]), .nav-link { flex: 1; padding-inline: 2px; }
+    .header-nav svg { width: 18px; }
     td, th { padding: 8px; font-size: 14px; }
     .footer-content { overflow-wrap: anywhere; }
+}
+@media (max-width: 540px) {
+    .title-line { display: block; }
+}
+@media (max-width: 391px) {
+    header {
+        grid-template-areas: "logo name theme" "subject subject subject" "credits credits credits" "nav nav nav";
+    }
+    .app-title { display: contents; }
+    .app-title > :first-child { grid-area: name; font-size: 22px; }
+    .title-line { grid-area: subject; }
+    .credits { column-gap: 12px; }
+    .nav-link { font-size: 13px; }
+}
+@media screen {
+    body.panel-expanded-open > :is(header,footer) { visibility: hidden; }
+}
+@media print {
+    :root { color-scheme: light !important; }
+    body > header, body > footer { display: none !important; }
+    .detail-section pre, .detail-section tr { break-inside: avoid; }
+    .detail-section :is(h1,h2,h3,h4) { break-after: avoid; }
 }

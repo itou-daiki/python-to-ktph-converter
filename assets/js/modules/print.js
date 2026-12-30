@@ -47,7 +47,7 @@ function setupWorkspacePrint(ui) {
         const names = ['Python', '共通テスト用プログラム表記'];
         const sources = [ui.getPythonCode(), ui.getCommonTestCode()];
         const sample = ui.samplesConfig?.samples.find(item => item.id === ui.currentSample);
-        add(paper, 'h1', 'Dit-Lab　' + (sample?.title || names.join(' ⇄ ')));
+        add(paper, 'h1', sample?.title || names.join(' ⇄ '));
         if (ui.linePairs.length) {
             listing(names, sources, ui.linePairs);
         } else {

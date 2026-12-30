@@ -698,7 +698,8 @@ class UIManager {
         if (!expanded && this.panelFocusReturnElement) {
             const focusReturnElement = this.panelFocusReturnElement;
             this.panelFocusReturnElement = null;
-            requestAnimationFrame(() => focusReturnElement.focus());
+            // A delayed focus can steal the next keypress from a header action.
+            focusReturnElement.focus();
         }
     }
 

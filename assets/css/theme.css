@@ -1,0 +1,79 @@
+/* Screen only. Print and the exported SVG/PNG keep the light diagram palette. */
+:root[data-theme="dark"] {
+    --dit-ink: #edf4fc;
+    --dit-muted: #b4c7dc;
+    --dit-paper: #101c2b;
+    --dit-ground: #182a40;
+    --dit-selected: #1a3859;
+    --dit-line: #415b76;
+    --dit-border: #819ebc;
+    --dit-blue: #8fc6ff;
+    --dit-deep: #d0e8ff;
+    --dit-focus: #9ed5ff;
+    --dit-accent: #ffbb80;
+    --action-fill: #1265bc;
+    --action-hover: #0e549f;
+    --warning-text: #ffbfab;
+    --warning-fill: #402522;
+}
+[data-theme="dark"] :is(input, select, option) {
+    color: var(--dit-ink);
+    background-color: var(--dit-ground);
+}
+input::placeholder { color: var(--dit-muted); opacity: 1; }
+
+[data-theme="dark"] .run-button:enabled,
+[data-theme="dark"] .conversion-controls > button.source-action {
+    color: #fff;
+    background: var(--action-fill);
+}
+[data-theme="dark"] .run-button:enabled:hover,
+[data-theme="dark"] .conversion-controls > button.source-action:hover {
+    background: var(--action-hover);
+    color: white;
+}
+[data-theme="dark"] :is(.conversion-error, .flowchart-error) { color: var(--warning-text); }
+[data-theme="dark"] .conversion-controls:has(.conversion-error),
+[data-theme="dark"] #output[data-state="error"],
+[data-theme="dark"] button.clear-button:enabled:hover {
+    color: var(--warning-text);
+    border-color: var(--warning-text);
+    background: var(--warning-fill);
+}
+
+/* The code surface stays dark in both modes. Separate it from a dark workspace. */
+[data-theme="dark"] .CodeMirror.cm-s-material-darker {
+    border-color: var(--dit-line);
+    background: #091423;
+}
+[data-theme="dark"] .CodeMirror-hints {
+    background: var(--dit-ground);
+    border-color: var(--dit-border);
+}
+[data-theme="dark"] .panel-expanded {
+    border: 1px solid var(--dit-border);
+}
+
+/* Mermaid uses inline styles. Target its shapes, labels and connecting lines only. */
+[data-theme="dark"] #flowchart svg .node.process { --fill: #1d344b; --edge: #88a5c1; }
+[data-theme="dark"] #flowchart svg .node.decision { --fill: #452d1d; --edge: #ffb774; }
+[data-theme="dark"] #flowchart svg .node.io { --fill: #153959; --edge: #78bafb; }
+[data-theme="dark"] #flowchart svg .node.terminal { --fill: #104e90; --edge: #8cc8ff; }
+[data-theme="dark"] #flowchart svg .node:not(.junction) > :is(rect, polygon, path) {
+    fill: var(--fill) !important;
+    stroke: var(--edge) !important;
+}
+[data-theme="dark"] #flowchart svg .node.paired-node > :is(rect, polygon, path) {
+    stroke: #a6dbff !important;
+    filter: drop-shadow(0 0 3px #429fff);
+}
+[data-theme="dark"] #flowchart svg :is(text, tspan) { fill: var(--dit-ink) !important; }
+[data-theme="dark"] #flowchart svg .edgeLabel text { stroke: var(--dit-paper) !important; }
+[data-theme="dark"] #flowchart svg .edgeLabel rect { fill: var(--dit-paper) !important; }
+[data-theme="dark"] #flowchart svg :is(.flowchart-link, .flowchart-loop-back-path) {
+    stroke: var(--dit-blue) !important;
+}
+[data-theme="dark"] #flowchart svg marker path {
+    fill: var(--dit-blue) !important;
+    stroke: var(--dit-blue) !important;
+}

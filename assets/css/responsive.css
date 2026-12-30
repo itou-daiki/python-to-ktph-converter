@@ -61,7 +61,6 @@
     .bottom-right.panel-expanded .panel-title { width: 100%; order: -1; }
     .editor:has(.editing:not([hidden])):not(.panel-expanded) .content-zoom-controls { display: none; }
     .panel-header .output-toolbar { gap: 0; }
-    .heading .credits { line-height: 1.55; }
 }
 @media (max-width: 374px) {
     .panel:not(.panel-expanded) .editor-panel-header .content-zoom-controls { display: none; }
@@ -71,18 +70,6 @@
     .conversion-controls > button { font-size: 14px; gap: 4px; }
     .sample-selector { gap: 4px; }
     .sample-selector button:not(.dit-action) { padding-inline: 4px; }
-}
-@media (max-width: 540px) {
-    header { position: relative; padding-block: 10px; }
-    .heading { width: 100%; }
-    h1 { display: block; font-size: 21px; line-height: 1.45; }
-    .title-line { display: block; }
-    .app-mark { display: inline-block; margin-right: 8px; }
-    .header-nav { position: absolute; right: 0; top: 8px; gap: 2px; }
-    .header-nav > button:not(.dit-action) { width: 36px; justify-content: center; }
-    .header-nav svg { width: 20px; }
-    .header-nav span { display: none; }
-    .heading .credits { font-size: 12px; }
 }
 @media (max-width: 374px) {
     .pair-navigation strong { font-size: 13px; }

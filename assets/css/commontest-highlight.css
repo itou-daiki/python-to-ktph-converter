@@ -1,17 +1,17 @@
 /**
  * Syntax highlighting styles for Common Test Programming Notation
- * Colors optimized for material-darker theme
+ * Keep syntax readable on the current, paired and error lines.
  */
 
 /* Keywords (control flow statements) */
 .cm-s-material-darker .cm-keyword {
-    color: #C792EA !important; /* Purple for control flow keywords */
+    color: #D8ABF4 !important; /* Purple for control flow keywords */
     font-weight: bold;
 }
 
 /* Built-in functions */
 .cm-s-material-darker .cm-builtin {
-    color: #82AAFF !important; /* Blue for built-in functions */
+    color: #9EBFFF !important; /* Blue for built-in functions */
     font-weight: bold;
 }
 
@@ -23,8 +23,8 @@
 
 /* Special input notation */
 .cm-s-material-darker .cm-special-input {
-    color: #F78C6C !important; /* Orange for special input */
-    background-color: rgba(247, 140, 108, 0.2);
+    color: #FFBF98 !important; /* Orange for special input */
+    background-color: rgba(247, 140, 108, 0.10);
     border-radius: 3px;
     padding: 1px 2px;
     font-weight: bold;
@@ -37,7 +37,7 @@
 
 /* Numbers */
 .cm-s-material-darker .cm-number {
-    color: #F78C6C !important; /* Orange for numbers */
+    color: #FFA282 !important; /* Orange for numbers */
 }
 
 /* Operators */
@@ -53,12 +53,12 @@
 
 /* Function names */
 .cm-s-material-darker .cm-variable-2 {
-    color: #82AAFF !important; /* Blue for function names */
+    color: #9EBFFF !important; /* Blue for function names */
 }
 
 /* Comments */
 .cm-s-material-darker .cm-comment {
-    color: #90A4AE !important; /* Readable gray for comments */
+    color: #ACBDC9 !important; /* Readable gray for comments */
     font-style: italic;
 }
 

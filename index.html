@@ -2,9 +2,10 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
+    <script src="assets/js/dit-theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Python ⇄ 共通テスト用プログラム表記 変換ツール</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23075bb8'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-size='24' fill='white' font-family='Arial, sans-serif'%3EPy%3C/text%3E%3C/svg%3E">
+    <link rel="icon" href="assets/dit-lab.svg">
 
     <!-- External CSS Libraries -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
@@ -13,15 +14,17 @@
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="assets/css/dit-foundation.css">
-    <link rel="stylesheet" href="assets/css/main.css?v=20261230-studio">
+    <link rel="stylesheet" href="assets/css/main.css?v=20261231-theme">
     <link rel="stylesheet" href="assets/css/components.css?v=20261230-studio">
     <link rel="stylesheet" href="assets/css/layout.css?v=20261230-search">
-    <link rel="stylesheet" href="assets/css/editor.css?v=20261230-studio">
+    <link rel="stylesheet" href="assets/css/editor.css?v=20261231-theme">
     <link rel="stylesheet" href="assets/css/modal.css?v=20261230-studio">
-    <link rel="stylesheet" href="assets/css/responsive.css?v=20261230-studio">
-    <link rel="stylesheet" href="assets/css/commontest-highlight.css?v=20261230-studio">
+    <link rel="stylesheet" href="assets/css/responsive.css?v=20261231-theme">
+    <link rel="stylesheet" href="assets/css/commontest-highlight.css?v=20261231-theme">
     <link rel="stylesheet" href="assets/css/info-sections.css?v=20261230-studio">
     <link rel="stylesheet" href="assets/css/print.css?v=20261230-studio">
+    <link rel="stylesheet" href="assets/css/dit-chrome.css">
+    <link rel="stylesheet" href="assets/css/theme.css" media="screen">
 
     <!-- External JavaScript Libraries -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
@@ -37,15 +40,15 @@
     <div class="visually-hidden" id="appStatus" role="status" aria-live="polite" aria-atomic="true"></div>
 
     <header>
-        <div class="heading">
-            <h1><span class="app-mark" aria-hidden="true">Py</span><span>Python ⇄ <span class="title-line">共通テスト用プログラム表記</span></span></h1>
-            <p class="credits"><span>Created by Dit-Lab.(Daiki ITO)</span>・<span>Shinichi UEGAKI</span>・<span>Takumi MATSUSHIMA</span>・<span>Yuki AKIYOSHI</span></p>
-        </div>
+        <a data-dit-logo href="https://dit-lab.jp/"><img src="assets/dit-lab.svg" alt="Dit-Lab."></a>
+        <h1 class="app-title"><span>Python ⇄</span> <span class="title-line">共通テスト用プログラム表記</span></h1>
+        <p class="credits"><a data-dit-credit="header" href="https://dit-lab.jp/profile/">Created by Dit-Lab,(Daiki ITO)</a><span>Shinichi UEGAKI</span><span>Takumi MATSUSHIMA</span><span>Yuki AKIYOSHI</span></p>
         <nav class="header-nav" aria-label="資料と保存">
             <button type="button" id="showReference" aria-label="対応表" title="対応表"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></svg><span>対応表</span></button>
             <button type="button" id="showShare" aria-label="共有" title="共有"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2m3 4a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg><span>共有</span></button>
             <button type="button" id="printCode" aria-label="原稿と実行結果を印刷" title="原稿と実行結果を印刷"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 8V3h12v5M6 17H2V8h20v9h-4M6 14h12v7H6zM17 11h1"/></svg><span>印刷</span></button>
         </nav>
+        <button type="button" data-dit-theme-toggle aria-label="ダークモード" aria-pressed="false"></button>
     </header>
 
     <main class="container">
@@ -319,7 +322,7 @@
             </div>
             <div class="footer-info">
                 <p>Python ⇄ 共通テスト用プログラム表記 変換ツール</p>
-                <p><span>Created by Dit-Lab.(Daiki ITO)</span>・<span>Shinichi UEGAKI</span>・<span>Takumi MATSUSHIMA</span>・<span>Yuki AKIYOSHI</span></p>
+                <p class="credits"><a data-dit-credit="footer" href="https://dit-lab.jp/profile/">Created by Dit-Lab,(Daiki ITO)</a><span>Shinichi UEGAKI</span><span>Takumi MATSUSHIMA</span><span>Yuki AKIYOSHI</span></p>
             </div>
         </div>
     </footer>
@@ -329,8 +332,8 @@
     <script src="assets/js/modules/converter.js?v=20261230-studio"></script>
     <script src="assets/js/modules/executor.js?v=20261230-studio"></script>
     <script src="assets/js/modules/flowchart.js?v=20261230-studio"></script>
-    <script src="assets/js/modules/ui.js?v=20261230-search"></script>
-    <script src="assets/js/modules/print.js?v=20261230-studio"></script>
+    <script src="assets/js/modules/ui.js?v=20261231-theme"></script>
+    <script src="assets/js/modules/print.js?v=20261231-theme"></script>
     <script src="assets/js/app.js?v=20261230-search"></script>
 </body>
 </html>

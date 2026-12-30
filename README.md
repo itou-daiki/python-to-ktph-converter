@@ -23,6 +23,8 @@ Python と日本の共通テスト用プログラム表記を相互に変換し�
 
 ## 使い方
 
+右上の月と太陽のボタンで明暗を切り替えます。最初は端末の設定に従い、選んだ配色を変換画面と2つの概要ページで共有します。ブラウザの保存が無効な場合も、そのページで切り替えられます。印刷とフローチャートの PNG は明るい配色で出力します。
+
 初めて使うときは「線形探索を試す」を押し、配列 `[5, 2, 8, 1, 9, 3]` で 8 を探すと、どの添字まで調べるか予想します。「Pythonを実行」で 8 を入力すると添字 0、1、2 の順に値を表示して止まります。次に 7 を試し、最後の添字 5 まで進むことを確かめます。
 
 例題の読込後と変換後は、片方のコードを選ぶと対応する行を両方で強調します。「前へ」「次へ」は記述順に移動します。図にその行の処理があるときは、同じ箇所を青枠で示します。青枠は現在読み比べている行を示し、実行時に通った順番は線形探索の出力で確認できます。スマートフォンで長い原稿を扱うときは、選択行の両表記が変換ボタンの下にも並びます。
@@ -127,7 +129,12 @@ python-to-ktph-converter/
 │       ├── python.md
 │       └── common-test.md
 ├── assets/
+│   ├── dit-lab.svg
 │   ├── css/
+│   │   ├── dit-chrome.css
+│   │   ├── dit-foundation.css
+│   │   ├── theme.css
+│   │   ├── print.css
 │   │   ├── main.css
 │   │   ├── components.css
 │   │   ├── layout.css
@@ -139,11 +146,13 @@ python-to-ktph-converter/
 │   │   └── info-sections.css
 │   └── js/
 │       ├── app.js
+│       ├── dit-theme.js
 │       └── modules/
 │           ├── commontest-mode.js
 │           ├── converter.js
 │           ├── executor.js
 │           ├── flowchart.js
+│           ├── print.js
 │           └── ui.js
 └── .github/
     └── workflows/
@@ -169,6 +178,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 # JavaScript構文チェック
 node --check assets/js/app.js
+node --check assets/js/dit-theme.js
 node --check assets/js/modules/converter.js
 node --check assets/js/modules/executor.js
 node --check assets/js/modules/flowchart.js
@@ -188,6 +198,8 @@ PORT=8765 node tests/browser/drafts.cjs
 PORT=8765 ENGINE=webkit node tests/browser/drafts.cjs
 PORT=8765 node tests/browser/workbench.cjs
 PORT=8765 ENGINE=webkit node tests/browser/workbench.cjs
+PORT=8765 node tests/browser/theme.cjs
+PORT=8765 ENGINE=webkit node tests/browser/theme.cjs
 ```
 
 ## GitHub Pages

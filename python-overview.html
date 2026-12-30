@@ -2,34 +2,38 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
+    <script src="assets/js/dit-theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pythonの概要 | Python ⇄ 共通テスト用プログラム表記 変換ツール</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23075bb8'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-size='24' fill='white' font-family='Arial, sans-serif'%3EPy%3C/text%3E%3C/svg%3E">
+    <link rel="icon" href="assets/dit-lab.svg">
     
     <!-- Custom CSS -->
     <link rel="stylesheet" href="assets/css/dit-foundation.css">
-    <link rel="stylesheet" href="assets/css/main.css?v=20261230-studio">
-    <link rel="stylesheet" href="assets/css/detail-pages.css?v=20261230-studio">
+    <link rel="stylesheet" href="assets/css/main.css?v=20261231-theme">
+    <link rel="stylesheet" href="assets/css/detail-pages.css?v=20261231-theme">
+    <link rel="stylesheet" href="assets/css/dit-chrome.css">
+    <link rel="stylesheet" href="assets/css/theme.css" media="screen">
 </head>
 <body>
     <!-- Header -->
     <header>
-        <div class="heading">
-            <h1><a class="header-title-link" href="index.html">Pythonの概要</a></h1>
-            <p>Python言語の基本構文と特徴について</p>
-        </div>
-        <nav class="header-nav">
-            <a href="index.html" class="nav-link">変換ツール</a>
-            <a href="commontest-overview.html" class="nav-link">共通テスト表記の概要</a>
+        <a data-dit-logo href="https://dit-lab.jp/"><img src="assets/dit-lab.svg" alt="Dit-Lab."></a>
+        <p class="app-title"><span>Python ⇄</span> <span class="title-line">共通テスト用プログラム表記</span></p>
+        <p class="credits"><a data-dit-credit="header" href="https://dit-lab.jp/profile/">Created by Dit-Lab,(Daiki ITO)</a><span>Shinichi UEGAKI</span><span>Takumi MATSUSHIMA</span><span>Yuki AKIYOSHI</span></p>
+        <nav class="header-nav" aria-label="変換と表記資料">
+            <a class="nav-link" href="index.html">変換ツール</a>
+            <span class="nav-link" aria-current="page">Pythonの概要</span>
+            <a class="nav-link" href="commontest-overview.html">共通表記の概要</a>
         </nav>
+        <button type="button" data-dit-theme-toggle aria-label="ダークモード" aria-pressed="false"></button>
     </header>
 
     <!-- Main Container -->
-    <div class="detail-container">
+    <main class="detail-container">
         
         <!-- Python概要 -->
         <section class="detail-section">
-            <h2>Pythonとは</h2>
+            <h1>Pythonの概要</h1>
             <div class="content-grid">
                 <div class="text-content">
                     <p>Pythonは1991年にGuido van Rossumによって開発されたプログラミング言語です。</p>
@@ -356,13 +360,13 @@ height = 170.5     # 浮動小数点数</code></pre>
             </div>
         </section>
 
-    </div>
+    </main>
 
     <!-- Footer -->
     <footer class="detail-footer">
         <div class="footer-content">
             <p>Python ⇄ 共通テスト用プログラム表記 変換ツール</p>
-            <p><span>Created by Dit-Lab.(Daiki ITO)</span>・<span>Shinichi UEGAKI</span>・<span>Takumi MATSUSHIMA</span>・<span>Yuki AKIYOSHI</span></p>
+            <p class="credits"><a data-dit-credit="footer" href="https://dit-lab.jp/profile/">Created by Dit-Lab,(Daiki ITO)</a><span>Shinichi UEGAKI</span><span>Takumi MATSUSHIMA</span><span>Yuki AKIYOSHI</span></p>
         </div>
     </footer>
 </body>
