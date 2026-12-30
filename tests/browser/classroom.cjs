@@ -51,6 +51,9 @@ async function classroom(browser, width) {
         assert.equal(await page.locator('.paired-line').count(), 2);
         assert.match(await page.textContent('#pairHint'), /終点/);
         await shot('loaded');
+        await press('#nextPair');
+        const selected = await page.textContent('#pairLocation');
+        assert.match(selected, /7行目/);
         await press('.share-generate-button');
         const sampleLink = await page.inputValue('#shareUrl');
         const shared = await browser.newPage({viewport: {width, height: 844}});
@@ -59,10 +62,19 @@ async function classroom(browser, width) {
             await shared.waitForSelector('#flowchart svg');
             await shared.waitForSelector('.paired-line');
             assert.equal(await shared.locator('.paired-line').count(), 2);
+            assert.equal(await shared.textContent('#pairLocation'), selected);
+            // Old links and a pair that contradicts the source both use the sample default.
+            const data = JSON.parse(Buffer.from(sampleLink.split('#')[1], 'base64url').toString());
+            for (const pair of [undefined, [6, 7]]) {
+                const hash = Buffer.from(JSON.stringify({...data, pair})).toString('base64url');
+                await shared.goto('about:blank');
+                await shared.goto(origin + '#' + hash);
+                await shared.waitForSelector('#flowchart svg');
+                assert.match(await shared.textContent('#pairLocation'), /Python 6行目.*共通表記 6行目/);
+            }
         } finally {
             await shared.close();
         }
-        await press('#nextPair');
         assert.match(await page.textContent('#pairPython'), /print/);
         assert.match(await page.textContent('#pairCommon'), /表示する/);
         await press('#previousPair');

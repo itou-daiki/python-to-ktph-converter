@@ -68,6 +68,11 @@ async function exercise(browser, width) {
         await press('#conversionUndo');
         assert.deepEqual(await drafts(), invalid);
         await checkUnlinked();
+        // Viewing the last linked version must not turn an unchanged Python draft
+        // into a separate edit. A retry with the typo still present must not run it.
+        assert.equal(await text('.run-button'), '変換して実行');
+        assert.equal(await run(), '');
+        await checkUnlinked();
         await share();
         await checkUnlinked();
         assert.deepEqual(await drafts(), invalid);
@@ -88,6 +93,45 @@ async function exercise(browser, width) {
         assert.deepEqual(await drafts(), now);
         assert.equal(await text('#output'), '');
         assert.equal(await page.isVisible('#comparison'), true);
+        const typo = duplicate.replace('[4, 9, 9, 6]', '[6, 3, 8, 8]').replace('== target', '= target');
+        await set(1, typo);
+        assert.equal(await run(), '');
+        assert.match(await text('#conversionStatus'), /8行目/);
+        await press('#conversionUndo');
+        await press('#conversionUndo');
+        await press('#problemJump');
+        assert.equal(await editor(1).evaluate(el => el.CodeMirror.getCursor().line), 7);
+        await set(1, typo.replace('= target', '== target'));
+        input = '8';
+        assert.match(await run(), /3回目　添字 2 → 8\n見つかった添字は 2/);
+        assert.match(await read(0), /\[6, 3, 8, 8\]/);
+        await editor(1).evaluate(el => { el.CodeMirror.focus(); el.CodeMirror.setCursor(6, 2); });
+        const atPrint = await text('#pairLocation');
+        assert.match(atPrint, /7行目/);
+        assert.match(await text('#pairHint'), /i \+ 1.*何回目/);
+        await share();
+        await page.waitForSelector('#flowchart .paired-node');
+        assert.equal(await text('#pairLocation'), atPrint);
+        assert.match(await text('#flowchart .paired-node'), /回目/);
+        assert.equal(await text('#output'), '');
+        input = '6';
+        assert.match(await run(), /1回目　添字 0 → 6\n見つかった添字は 0/);
+        await press('.share-generate-button');
+        assert.ok(await page.inputValue('#shareUrl'));
+        await press('#nextPair');
+        assert.equal(await page.inputValue('#shareUrl'), '');
+        // Both drafts independently changed. Looking back must not allow automatic overwrite.
+        await set(0, 'print(81)');
+        await set(1, typo);
+        await press('.convert-button-left');
+        await press('#conversionUndo');
+        await press('#conversionUndo');
+        await set(1, '表示する(92)');
+        assert.equal(await text('.run-button'), 'Python のみ実行');
+        assert.equal((await run()).trim(), '81');
+        assert.deepEqual(await drafts(), ['print(81)', '表示する(92)']);
+        assert.equal(await page.locator('.bottom-right .panel-header').evaluate(header =>
+            [...header.querySelectorAll('button, h2')].every(el => el.clientHeight <= 44)), true);
         const common = '（１）　Ａ＝［［３，１２］，［８，１３］］\n\n（２）もし Ａ［１，１］ ≧ １０ ならば：　＃ Ａ < ０\n（３）⎿ 表示する（"＃ A<=B  != ",Ａ［１，１］÷２）';
         await set(1, common);
         await press('.convert-button-left');

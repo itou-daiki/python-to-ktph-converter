@@ -159,7 +159,6 @@ class UIManager {
             });
             editor.on('change', () => {
                 this.revision++;
-                if (side === 0) this.pythonEdited = true;
                 this.clearFeedback();
                 this.resetComparison();
                 this.setEditingSide(side);
@@ -173,7 +172,9 @@ class UIManager {
                 this.clearOutput();
                 window.flowchartGenerator?.clearFlowchart();
                 if (this.editors.every(cm => cm.lineCount() > 1 || cm.getLine(0).trim())) {
-                    document.getElementById('conversionStatus').textContent = side === 1
+                    const status = document.getElementById('conversionStatus');
+                    if (this.convertBeforeRun) status.textContent = '実行時に共通表記を Python に反映します。';
+                    else status.textContent = side === 1
                         ? '共通表記を変更しました。「Python へ」で実行用のコードに反映できます。'
                         : 'Python を変更しました。「共通表記へ」で反映できます。';
                 }
@@ -213,8 +214,10 @@ class UIManager {
         const run = document.querySelector('.run-button');
         const hasCode = cm => cm.lineCount() > 1 || cm.getLine(0).trim();
         const pending = !this.linePairs.length && hasCode(this.commonTestEditor);
-        // Never replace separately edited Python as a side effect of execution.
-        this.convertBeforeRun = pending && (!hasCode(this.pythonEditor) || (this.validDrafts && !this.pythonEdited));
+        // Restoring a draft or undoing an edit also fires "change". Only replace Python
+        // when it is empty or still matches the last verified pair.
+        this.convertBeforeRun = pending && (!hasCode(this.pythonEditor) ||
+            (this.validDrafts !== null && this.pythonEditor.getValue() === this.validDrafts.code[0]));
         const label = this.convertBeforeRun ? '変換して実行' : pending ? 'Python のみ実行' : 'Pythonを実行';
         if (!run.disabled && run.textContent !== label) run.textContent = label;
     }
@@ -232,10 +235,14 @@ class UIManager {
         document.getElementById('conversionUndo').textContent = '変換を戻す';
     }
 
-    restorePair(pair) {
+    replaceDrafts(code) {
         this.editors.forEach((editor, i) => {
-            if (editor.getValue() !== pair.code[i]) editor.setValue(pair.code[i]);
+            if (editor.getValue() !== code[i]) editor.setValue(code[i]);
         });
+    }
+
+    restorePair(pair) {
+        this.replaceDrafts(pair.code);
         if (pair.sample) {
             this.currentSample = pair.sample;
             document.getElementById('sampleSelect').value = pair.sample;
@@ -308,7 +315,7 @@ class UIManager {
                 undo.textContent = '編集中の原稿に戻る';
                 undo.hidden = false;
                 undo.onclick = () => {
-                    this.editors.forEach((cm, i) => cm.setValue(pending[i]));
+                    this.replaceDrafts(pending);
                     this.showProblem(editor, error, action);
                 };
             };
@@ -326,22 +333,25 @@ class UIManager {
         status.parentElement.scrollIntoView({block: 'nearest'});
     }
 
-    linkLines(pairs, initial = 0) {
+    linkLines(pairs, initial = 0, sharedPair) {
         this.clearFeedback();
         this.resetComparison();
         if (!pairs.length) return;
         this.linePairs = pairs;
-        this.pythonEdited = false;
         this.setEditingSide(null);
         this.updateRunLabel();
         this.validDrafts = {code: this.editors.map(cm => cm.getValue()), lines: pairs, sample: this.currentSample};
         document.getElementById('comparison').hidden = false;
-        this.compareLine(Math.max(0, initial));
+        // A shared location can select a verified pair, never define a new one.
+        const selected = Array.isArray(sharedPair) && sharedPair.length === 2
+            ? pairs.findIndex(([py, common]) => py === sharedPair[0] && common === sharedPair[1]) : -1;
+        this.compareLine(selected >= 0 ? selected : Math.max(0, initial));
     }
 
     compareLine(index, activeSide = -1) {
         const pair = this.linePairs[index];
         if (!pair) return;
+        if (index !== this.pairIndex) this.clearShareUrl();
         this.clearMarks();
         this.pairIndex = index;
         this.validDrafts.index = index;
@@ -408,6 +418,10 @@ class UIManager {
         if (/^elif\b/.test(py)) return '前の条件が成り立たなかったときに、この条件を調べます。';
         if (/^else:/.test(py)) return 'どの条件も成り立たなかったときの処理です。';
         if (/^while\b/.test(py)) return '条件が成り立つ間、同じ範囲の処理を繰り返します。';
+        const index = py.match(/^print\s*\(\s*([a-zA-Z_]\w*)\s*\+\s*1\s*,/)?.[1];
+        if (index && py.includes('[' + index + ']')) {
+            return '添字 ' + index + ' を 0 から 1 ずつ増やすと、' + index + ' + 1 が何回目かを表します。';
+        }
         if (/\[/.test(py)) return '添字は原則 0 から始まります。問題文に指定があれば、その指定を優先します。';
         if (common.includes('⎿')) return '⎿ は、この段の処理がここで終わることを示します。';
         if (common.includes('｜')) return 'Python の字下げと ｜ が表す範囲を比べましょう。';
@@ -2308,16 +2322,19 @@ class UIManager {
         return true;
     }
 
-    clearGeneratedUrls() {
+    clearShareUrl() {
         document.getElementById('shareUrl').value = '';
-        document.getElementById('pythonTutorUrl').value = '';
 
         const shareUrlLink = document.getElementById('shareUrlLink');
         if (shareUrlLink) {
             shareUrlLink.hidden = true;
             shareUrlLink.removeAttribute('href');
         }
+    }
 
+    clearGeneratedUrls() {
+        this.clearShareUrl();
+        document.getElementById('pythonTutorUrl').value = '';
         const pythonTutorLink = document.getElementById('pythonTutorLink');
         if (pythonTutorLink) {
             pythonTutorLink.hidden = true;
@@ -2397,14 +2414,15 @@ class UIManager {
         return {pythonCode: pythonCodeMatch[1], commonCode: commonTestCodeMatch[1]};
     }
 
-    linkSample(sample) {
+    linkSample(sample, sharedPair) {
         this.currentSample = sample.id;
         document.getElementById('sampleSelect').value = sample.id;
         this.updateSampleDescription(sample.id);
         const check = new window.Converter();
         check.pythonToCommonTest(this.getPythonCode());
         const pairs = check.linePairs;
-        this.linkLines(pairs, pairs.findIndex(([line]) => /^for /.test(this.pythonEditor.getLine(line))));
+        const loop = pairs.findIndex(([line]) => /^for /.test(this.pythonEditor.getLine(line)));
+        this.linkLines(pairs, loop, sharedPair);
         document.getElementById('conversionStatus').textContent = '';
     }
 
@@ -2461,6 +2479,7 @@ class UIManager {
         const data = {
             python: pythonCode,
             common: commonTestCode,
+            pair: this.linePairs[this.pairIndex],
             direction: commonTestCode && !pythonCode ? 'common-to-python' : 'python-to-common',
             sample: this.currentSample || undefined
         };
@@ -2602,7 +2621,7 @@ class UIManager {
                     if (hash !== window.location.hash || this.getPythonCode() !== data.python ||
                         this.getCommonTestCode() !== data.common) return;
                     if (pythonCode === data.python && commonCode === data.common) {
-                        this.linkSample(sample);
+                        this.linkSample(sample, data.pair);
                         return draw();
                     }
                 } catch { /* The embedded drafts still work without the original sample files. */ }
@@ -2614,7 +2633,7 @@ class UIManager {
                     const matches = check.convert(toExam ? data.python : data.common, toExam, {complete: true})
                         === (toExam ? data.common : data.python);
                     if (!matches) continue;
-                    this.linkLines(check.linePairs);
+                    this.linkLines(check.linePairs, 0, data.pair);
                     return draw();
                 } catch (error) {
                     problem ??= {editor: this.editors[toExam ? 0 : 1], error};

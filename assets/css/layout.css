@@ -61,6 +61,7 @@
     .main-content .share-section { margin-top: 24px; }
 }
 :is(.bottom-left,.bottom-right) .panel-header { min-height: 60px; gap: 16px; }
+.bottom-right .panel-header { flex-wrap: wrap; row-gap: 4px; }
 #flowchart, #output {
     flex: 1;
     min-height: 0;

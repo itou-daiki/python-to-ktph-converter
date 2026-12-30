@@ -31,6 +31,14 @@ test('線形探索は最初の一致で終了。添字と何回目かを別々�
     }
 });
 
+test('何回目かの補足は同じ変数の添字と 1 を足した値を出力するときだけ示す', () => {
+    const hint = line => ui.lineHint(window.Converter.scan(line).code, '');
+    assert.match(hint('print(k + 1, a[k])'), /添字 k .*k \+ 1.*何回目/);
+    for (const line of ['print(k + 1, a[j])', 'print(3 + 1, a[3])', 'print(k+1, "a[k]")']) {
+        assert.doesNotMatch(hint(line), /何回目/);
+    }
+});
+
 test('全角の番号・記号を共通表記のコード部分だけで読み、文字列・コメント・空行を保つ', () => {
     const src = '（１）　Ａ　＝　［［５，１１］，［９，１８］］\n\n（２） もし Ａ［０，１］ ＞＝ ９ ａｎｄ Ａ［１，０］ ≠ ０ ならば：　＃ ＠Ａ！\n（３） ⎿ 表示する（"答え＃（  ）Ａ，９",Ａ［１，１］ ÷ ４，Ａ［１，１］％４）';
     const py = python(src);

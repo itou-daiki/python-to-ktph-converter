@@ -106,8 +106,8 @@ async function convertEditor(fromPython) {
     if (converted !== original && original.trim()) {
         undo.hidden = false;
         undo.onclick = () => {
-            target.setValue(original);
             uiManager.validDrafts = previousPair;
+            target.setValue(original);
             if (wasLinked) {
                 uiManager.restorePair(previousPair);
             } else {
